@@ -41,16 +41,12 @@ export class Input {
 		this.element = element;
 		this.intents = createIntents();
 		this.sensitivity = sensitivity;
+		this.lookScale = 1;   // multiplicateur des réglages (souris et manette)
 		this.invertY = invertY;
 		this.codeToAction = new Map();
 		this.keyToAction = new Map();
-		for ( const [ action, codes ] of Object.entries( bindings ) ) for ( const c of codes ) {
-
-			if ( c.startsWith( 'key:' ) ) this.keyToAction.set( c.slice( 4 ), action );
-			else this.codeToAction.set( c, action );
-
-		}
 		this.held = new Set();
+		this.setBindings( bindings );
 		this.enabled = false;
 		this.wasLocked = false;
 		this.xrActive = false;
@@ -66,8 +62,9 @@ export class Input {
 			// (si le navigateur refuse la capture, par exemple juste après Échap).
 			const locked = document.pointerLockElement === this.element;
 			if ( ! locked && ! ( e.buttons & 1 ) ) return;
-			this.intents.look.dx -= e.movementX * this.sensitivity;
-			this.intents.look.dy -= e.movementY * this.sensitivity * ( this.invertY ? - 1 : 1 );
+			const s = this.sensitivity * this.lookScale;
+			this.intents.look.dx -= e.movementX * s;
+			this.intents.look.dy -= e.movementY * s * ( this.invertY ? - 1 : 1 );
 
 		} );
 		element.addEventListener( 'mousedown', ( e ) => {
@@ -98,6 +95,22 @@ export class Input {
 
 		this.held.clear();
 		if ( this.onPause ) this.onPause();
+
+	}
+
+	/** Touches : action → [event.code, ou « key:lettre »]. */
+	setBindings( bindings ) {
+
+		this.codeToAction.clear();
+		this.keyToAction.clear();
+		for ( const [ action, codes ] of Object.entries( bindings ) ) for ( const c of codes ) {
+
+			if ( c.startsWith( 'key:' ) ) this.keyToAction.set( c.slice( 4 ), action );
+			else this.codeToAction.set( c, action );
+
+		}
+
+		this.held.clear();
 
 	}
 
@@ -167,8 +180,8 @@ export class Input {
 			if ( ! p || p.mapping !== 'standard' ) continue;
 			i.move.x += dz( p.axes[ 0 ] );
 			i.move.y -= dz( p.axes[ 1 ] );
-			i.look.dx -= dz( p.axes[ 2 ] ) * 0.04;
-			i.look.dy -= dz( p.axes[ 3 ] ) * 0.03 * ( this.invertY ? - 1 : 1 );
+			i.look.dx -= dz( p.axes[ 2 ] ) * 0.04 * this.lookScale;
+			i.look.dy -= dz( p.axes[ 3 ] ) * 0.03 * this.lookScale * ( this.invertY ? - 1 : 1 );
 			i.ascend += ( p.buttons[ 0 ].pressed ? 1 : 0 ) - ( p.buttons[ 1 ].pressed ? 1 : 0 );
 			i.bcd += ( p.buttons[ 5 ].pressed ? 1 : 0 ) - ( p.buttons[ 4 ].pressed ? 1 : 0 );
 			i.sprint = i.sprint || p.buttons[ 7 ].value > 0.5;

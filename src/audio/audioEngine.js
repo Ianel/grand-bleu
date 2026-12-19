@@ -10,6 +10,9 @@ export class AudioEngine {
 		this.noise = null;
 		this.muffle = null;   // filtre « sous l'eau » pour les sons extérieurs
 		this.external = null;
+		this.ambient = null;  // houle, récif, bateau, baleines (volume « Ambiance »)
+		this.breath = null;   // détendeur (volume « Respiration »)
+		this.volumes = { master: 0.8, ambience: 1, breathing: 1 };
 
 	}
 
@@ -26,14 +29,18 @@ export class AudioEngine {
 		const ctx = new AudioContext();
 		this.ctx = ctx;
 		this.master = ctx.createGain();
-		this.master.gain.value = 0.8;
 		this.master.connect( ctx.destination );
+		this.ambient = ctx.createGain();
+		this.ambient.connect( this.master );
+		this.breath = ctx.createGain();
+		this.breath.connect( this.master );
+		this.setVolumes( this.volumes );
 
 		this.muffle = ctx.createBiquadFilter();
 		this.muffle.type = 'lowpass';
 		this.muffle.frequency.value = 1400;
 		this.external = ctx.createGain();
-		this.external.connect( this.muffle ).connect( this.master );
+		this.external.connect( this.muffle ).connect( this.ambient );
 
 		// Bruit blanc partagé (2 s, en boucle).
 		const len = ctx.sampleRate * 2;
@@ -59,6 +66,18 @@ export class AudioEngine {
 		s.loop = true;
 		s.loopStart = Math.random() * 1.5;
 		return s;
+
+	}
+
+	/** Volumes des réglages (0 à 1) ; gardés si le contexte n'existe pas encore. */
+	setVolumes( v ) {
+
+		this.volumes = { ...v };
+		if ( ! this.ctx ) return;
+		const t = this.ctx.currentTime;
+		this.master.gain.setTargetAtTime( v.master, t, 0.03 );
+		this.ambient.gain.setTargetAtTime( v.ambience, t, 0.03 );
+		this.breath.gain.setTargetAtTime( v.breathing, t, 0.03 );
 
 	}
 

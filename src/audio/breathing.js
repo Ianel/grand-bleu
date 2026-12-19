@@ -13,7 +13,7 @@ export function createBreathingSound( audio ) {
 	inhaleHp.type = 'highpass'; inhaleHp.frequency.value = 900;
 	const inhaleGain = ctx.createGain();
 	inhaleGain.gain.value = 0;
-	inhaleSrc.connect( inhaleBp ).connect( inhaleHp ).connect( inhaleGain ).connect( audio.master );
+	inhaleSrc.connect( inhaleBp ).connect( inhaleHp ).connect( inhaleGain ).connect( audio.breath );
 	inhaleSrc.start();
 
 	// Expiration : bruit grave modulé (bulles) + clapotis.
@@ -29,7 +29,7 @@ export function createBreathingSound( audio ) {
 	const lfoDepth = ctx.createGain();
 	lfoDepth.gain.value = 0.5;
 	lfo.connect( lfoDepth ).connect( trem.gain );
-	exhaleSrc.connect( exhaleLp ).connect( trem ).connect( exhaleGain ).connect( audio.master );
+	exhaleSrc.connect( exhaleLp ).connect( trem ).connect( exhaleGain ).connect( audio.breath );
 	exhaleSrc.start(); lfo.start();
 
 	function bubblePop( t ) {
@@ -43,7 +43,7 @@ export function createBreathingSound( audio ) {
 		g.gain.setValueAtTime( 0, t );
 		g.gain.linearRampToValueAtTime( 0.05, t + 0.005 );
 		g.gain.exponentialRampToValueAtTime( 0.0005, t + 0.08 );
-		o.connect( g ).connect( audio.master );
+		o.connect( g ).connect( audio.breath );
 		o.start( t ); o.stop( t + 0.1 );
 
 	}

@@ -162,7 +162,7 @@ export function createSpatialSound( audio, { sounds = [], seed = 1, height, sand
 
 	// Bus « sous l'eau » : les sons du récif ne s'entendent que la tête immergée.
 	const underBus = ctx.createGain();
-	underBus.connect( audio.master );
+	underBus.connect( audio.ambient );
 
 	// Crépitement : un tampon, plusieurs lectures décalées.
 	const crackleBuf = synth( ctx, 5, seed, crackleFill );

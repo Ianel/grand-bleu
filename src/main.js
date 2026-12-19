@@ -25,6 +25,7 @@ import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
 import { createScreens, savedWorld } from './ui/screens.js';
 import { createToast } from './ui/toast.js';
+import { createPreferences } from './game/preferences.js';
 import { CATALOG } from './worlds/catalog.js';
 
 const params = readParams();
@@ -33,6 +34,7 @@ const available = CATALOG.filter( ( w ) => w.available ).map( ( w ) => w.id );
 const worldId = [ params.world, savedWorld(), available[ 0 ] ].find( ( id ) => available.includes( id ) );
 if ( params.world && worldId !== params.world ) console.warn( `Monde inconnu « ${params.world} », chargement de ${worldId}.` );
 const screens = createScreens( { worlds: CATALOG, loaded: worldId } );
+const prefs = createPreferences( document.getElementById( 'overlay' ), params );
 // Changer de monde : recharger la page sur ce monde (possible même pendant le chargement).
 screens.on( 'switchWorld', ( id ) => {
 
@@ -92,20 +94,21 @@ async function main() {
 
 	};
 
-	const dive = createDive( { engine, controller, W, fade, toast } );
+	const dive = createDive( { engine, controller, W, fade, toast, prefs } );
+	prefs.attach( { input, engine, audio: sound.audio, controller } );
 	const contact = createReefContact( { W, dive, computer } );
 	const store = await openStore();
 	const observer = createObserver( { W, engine, body, store, toast } );
 	const logbook = createLogbook( { overlay: document.getElementById( 'overlay' ), screens, store, sheets: world.species || {}, worldName: world.name } );
 
 	// --- VR ---
-	const xrControllers = createXRControllers( engine, input.intents );
+	const xrControllers = createXRControllers( engine, input.intents, prefs.settings );
 	screens.addVRButton( createVRButton( engine, {
 		forceWebGL: params.xr === 'webgl',
 		onStart: () => {
 
 			input.xrActive = true;
-			controller.state.comfortScale = 0.3; // houle réduite en VR
+			controller.state.comfortScale = prefs.comfort(); // houle réduite en VR
 			camera.rotation.set( 0, 0, 0 );
 			if ( ! dive.state.active ) startDive( screens.choices() );
 			else play();
@@ -114,7 +117,7 @@ async function main() {
 		onEnd: () => {
 
 			input.xrActive = false;
-			controller.state.comfortScale = 1;
+			controller.state.comfortScale = prefs.comfort();
 			if ( dive.state.active ) { input.enabled = false; screens.show( 'pause' ); }
 
 		}
@@ -165,7 +168,7 @@ async function main() {
 	loop.add( { update( dt, t ) {
 
 		const intents = input.poll();
-		if ( input.xrActive ) xrControllers.update();
+		if ( input.xrActive ) xrControllers.update( dt );
 		const free = ( input.enabled || input.xrActive ) && ! dive.busy;
 		if ( free && intents.pressed.lamp ) {
 

@@ -13,7 +13,7 @@ const ENTRY = 2.4;      // s : bascule arrière
 const LADDER = 3;       // m : portée de l'échelle
 const FADE = 2.5;       // s : fondu au noir (panne d'air)
 
-export function createDive( { engine, controller, W, fade, toast } ) {
+export function createDive( { engine, controller, W, fade, toast, prefs = null } ) {
 
 	const { playerRig, camera } = engine;
 	const { boat, world } = W;
@@ -72,7 +72,8 @@ export function createDive( { engine, controller, W, fade, toast } ) {
 		const yaw = THREE.MathUtils.radToDeg( boat.group.rotation.y ) - 90; // regard vers l'intérieur du bateau
 		controller.setPose( seat.x, seat.y, seat.z, yaw, - 5 );
 		controller.state.diver.bcdGas = neutralBcdGas( controller.state.diver, 1.5 ) * 1.6; // gilet gonflé en surface
-		state.entry = engine.renderer.xr.isPresenting ? 0.01 : ENTRY;
+		// VR et « mouvements réduits » : pas de bascule (la caméra ne pivote pas), fondu seul.
+		state.entry = engine.renderer.xr.isPresenting || ( prefs && prefs.settings.reduceMotion ) ? 0.01 : ENTRY;
 		if ( engine.renderer.xr.isPresenting ) {
 
 			// VR : pas de rotation imposée de la caméra, on passe directement dans l'eau.

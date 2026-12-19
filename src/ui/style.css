@@ -486,3 +486,137 @@ h1 {
 	padding: 3px 10px;
 	font-size: 0.85em;
 }
+
+/* --- Taille du texte (réglage) : agrandit les écrans, le carnet, la carte, les messages --- */
+.panel, #toast, #map, .logbook {
+	zoom: var(--ui-scale, 1);
+}
+
+/* --- Clavier : focus toujours visible --- */
+.btn:focus-visible, .card:focus-visible, .opt:focus-within, summary:focus-visible,
+.slider input:focus-visible, .check input:focus-visible {
+	outline: 2px solid #ffd86b;
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#overlay, #fade, #toast, #map { transition: none !important; }
+}
+
+/* --- Réglages --- */
+.settings h3 {
+	margin: 14px 0 8px;
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	opacity: 0.75;
+	text-align: left;
+}
+
+.settings-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0 28px;
+	text-align: left;
+}
+
+@media (max-width: 680px) {
+	.settings-grid { grid-template-columns: 1fr; }
+}
+
+.choice.compact {
+	gap: 6px;
+	margin-bottom: 10px;
+}
+
+.choice.compact .opt {
+	min-width: 0;
+	flex: 1;
+	display: flex;
+	justify-content: center;
+	padding: 6px 8px;
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 8px;
+	cursor: pointer;
+	font-size: 14px;
+}
+
+.choice.compact input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.slider {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 2px 10px;
+	margin-bottom: 10px;
+	font-size: 14px;
+}
+
+.slider input {
+	grid-column: 1 / -1;
+	grid-row: 2;
+	width: 100%;
+	accent-color: #8fd8f2;
+}
+
+.slider output {
+	opacity: 0.75;
+	font-variant-numeric: tabular-nums;
+}
+
+.check {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	margin-bottom: 10px;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.check input {
+	margin-top: 3px;
+	accent-color: #8fd8f2;
+}
+
+.check small {
+	display: block;
+	opacity: 0.65;
+	font-size: 12px;
+}
+
+.bindings-box {
+	text-align: left;
+	margin-top: 12px;
+}
+
+.bindings-box summary {
+	cursor: pointer;
+	opacity: 0.85;
+}
+
+.bindings {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr auto;
+	gap: 6px 12px;
+	align-items: center;
+	margin: 8px 0 10px;
+	font-size: 14px;
+}
+
+@media (max-width: 680px) {
+	.bindings { grid-template-columns: 1fr auto; }
+}
+
+.btn.key {
+	min-width: 110px;
+	border-radius: 6px;
+}
+
+.btn.key.waiting {
+	border-color: #ffd86b;
+	color: #ffd86b;
+}

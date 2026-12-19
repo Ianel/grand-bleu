@@ -47,9 +47,11 @@ export function createScreens( { worlds, loaded } ) {
 		<div class="buttons column">
 			<button class="btn primary" data-go="world">Nouvelle plongée</button>
 			<button class="btn" data-act="logbook">Carnet</button>
+			<button class="btn" data-act="settings">Réglages</button>
 		</div>
-		<p class="status"></p>
-		<details class="help"><summary>Commandes</summary><dl class="keys">${KEYS}</dl></details>
+		<p class="status" aria-live="polite"></p>
+		<details class="help"><summary>Commandes</summary><dl class="keys">${KEYS}</dl>
+			<p class="small">Touches par défaut, modifiables dans Réglages.</p></details>
 		<p class="disclaimer">Ce jeu n'est pas un outil de formation à la plongée.</p>
 	</section>
 	<section class="panel wide screen" data-screen="world">
@@ -63,7 +65,7 @@ export function createScreens( { worlds, loaded } ) {
 		${choice( 'wetsuit', 'Combinaison', [ [ '1', 'Avec', 'néoprène 5 mm, gants' ], [ '0', 'Sans', 'plus léger, on a froid plus vite' ] ] )}
 		${choice( 'mode', 'Mode', [ [ 'relax', 'Détente', 'air illimité, gilet assisté, aucune alerte' ], [ 'realistic', 'Réaliste', 'air, paliers, vitesse de remontée' ] ] )}
 		${choice( 'time', 'Heure', [ [ 'day', 'Jour', 'soleil haut' ], [ 'dusk', 'Fin de journée', 'lumière rasante' ], [ 'night', 'Nuit', 'à la lampe' ] ] )}
-		<p class="status"></p>
+		<p class="status" aria-live="polite"></p>
 		<div class="buttons"><button class="btn" data-go="world">Retour</button>
 			<button class="btn primary" data-act="dive" disabled>Se mettre à l'eau</button><span class="vr-slot"></span></div>
 	</section>
@@ -79,6 +81,7 @@ export function createScreens( { worlds, loaded } ) {
 		<div class="buttons column">
 			<button class="btn primary" data-act="resume">Reprendre</button>
 			<button class="btn" data-act="logbook">Carnet</button>
+			<button class="btn" data-act="settings">Réglages</button>
 			<button class="btn" data-act="end">Terminer la plongée</button>
 		</div>
 		<span class="vr-slot"></span>
@@ -97,13 +100,17 @@ export function createScreens( { worlds, loaded } ) {
 
 	const prefs = Object.assign( { wetsuit: '1', mode: 'relax', time: 'day' }, safeRead( PREFS ), { world: loaded } );
 	const handlers = {};
-	let ready = false, current = 'home';
+	let ready = false, current = 'home', settingsBack = 'home';
 
 	function show( name ) {
 
 		current = name;
 		overlay.classList.remove( 'hidden' );
 		for ( const s of overlay.querySelectorAll( '.screen' ) ) s.hidden = s.dataset.screen !== name;
+		// Clavier : le focus va au premier bouton actif de l'écran affiché (principal d'abord).
+		const scr = overlay.querySelector( `.screen[data-screen="${name}"]` );
+		const first = scr && ( scr.querySelector( '.btn.primary:not(:disabled)' ) || scr.querySelector( 'button:not(:disabled)' ) );
+		if ( first ) first.focus( { preventScroll: true } );
 
 	}
 
@@ -163,6 +170,8 @@ export function createScreens( { worlds, loaded } ) {
 			dive();
 
 		} else if ( a === 'again' ) show( 'gear' );
+		else if ( a === 'settings' ) { settingsBack = current; show( 'settings' ); }
+		else if ( a === 'settings-back' ) show( settingsBack );
 		else if ( handlers[ a ] ) handlers[ a ]();
 
 	} );
@@ -194,6 +203,8 @@ export function createScreens( { worlds, loaded } ) {
 		hide() {
 
 			overlay.classList.add( 'hidden' );
+			// Un bouton caché qui garde le focus serait activé par Espace (monter) : on le libère.
+			if ( overlay.contains( document.activeElement ) ) document.activeElement.blur();
 
 		},
 		status( text ) {

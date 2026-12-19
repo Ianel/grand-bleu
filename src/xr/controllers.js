@@ -1,16 +1,17 @@
 // Contrôleurs VR minimaux (phase 1) : écrivent dans les mêmes intentions que le clavier.
 // Stick gauche : nager (direction du regard). Stick droit : X = rotation par paliers,
-// Y = monter / descendre. Gâchette droite : sprint. Bouton A / X : lampe.
+// Y = monter / descendre (rotation continue si choisie dans les réglages). Gâchette droite :
+// sprint. Bouton A / X : lampe.
 
 const dz = ( v ) => ( Math.abs( v ) < 0.2 ? 0 : v );
 
-export function createXRControllers( engine, intents ) {
+export function createXRControllers( engine, intents, settings = { vrTurn: 'snap' } ) {
 
 	let snapReady = true;
 	let lampReady = true;
 
 	return {
-		update() {
+		update( dt ) {
 
 			const session = engine.renderer.xr.getSession();
 			if ( ! session ) return;
@@ -32,7 +33,8 @@ export function createXRControllers( engine, intents ) {
 				} else if ( src.handedness === 'right' ) {
 
 					intents.ascend -= dz( ay );
-					if ( Math.abs( ax ) > 0.7 ) {
+					if ( settings.vrTurn === 'smooth' ) intents.look.dx -= dz( ax ) * 1.6 * dt; // 1,6 rad/s au plus
+					else if ( Math.abs( ax ) > 0.7 ) {
 
 						if ( snapReady ) intents.snapTurn = ax > 0 ? - 1 : 1;
 						snapReady = false;
