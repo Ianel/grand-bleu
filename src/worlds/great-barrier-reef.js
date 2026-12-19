@@ -224,19 +224,19 @@ export default {
 	// Lieux nommés (annoncés en passant) ; les petits lieux sans nom ne sont pas listés.
 	// Animaux remarquables (src/fauna/animalBrain.js) : autour d'un lieu (poi), dans un rayon (m).
 	animals: [
-		{ kind: 'turtle', poi: 'herbier', count: 2, radius: 30, length: 1.0 },
-		{ kind: 'turtle', poi: 'nettoyage', count: 1, radius: 18, length: 0.9 },
-		{ kind: 'turtle', poi: 'benitiers', count: 1, radius: 40, length: 0.85 },
-		{ kind: 'turtle', poi: 'mouillage', count: 1, radius: 35, length: 0.95 },
+		{ kind: 'turtle', species: 'chelonia-mydas', poi: 'herbier', count: 2, radius: 30, length: 1.0 },
+		{ kind: 'turtle', species: 'chelonia-mydas', poi: 'nettoyage', count: 1, radius: 18, length: 0.9 },
+		{ kind: 'turtle', species: 'chelonia-mydas', poi: 'benitiers', count: 1, radius: 40, length: 0.85 },
+		{ kind: 'turtle', species: 'chelonia-mydas', poi: 'mouillage', count: 1, radius: 35, length: 0.95 },
 		// Napoléon (Cheilinus undulatus) : vert-bleu, bosse frontale, curieux.
-		{ kind: 'napoleon', poi: 'napoleon', count: 1, radius: 30, length: 1.5,
+		{ kind: 'napoleon', species: 'cheilinus-undulatus', poi: 'napoleon', count: 1, radius: 30, length: 1.5,
 			shape: { height: 0.4, width: 0.2, rings: 10, radial: 8, tail: 0.9, dorsal: 1.3 },
 			colors: { back: [ 0.12, 0.3, 0.32 ], body: [ 0.2, 0.42, 0.4 ], belly: [ 0.4, 0.5, 0.42 ], fins: [ 0.15, 0.32, 0.3 ] } },
 		// Requins gris de récif (Carcharhinus amblyrhynchos) : patrouillent le long du tombant.
-		{ kind: 'shark', poi: 'surplomb-requins', count: 3, radius: 90, length: 1.6,
+		{ kind: 'shark', species: 'carcharhinus-amblyrhynchos', poi: 'surplomb-requins', count: 3, radius: 90, length: 1.6,
 			shape: { height: 0.17, width: 0.15, tail: 1.6, dorsal: 2.2 },
 			colors: { back: [ 0.36, 0.39, 0.42 ], body: [ 0.5, 0.53, 0.56 ], belly: [ 0.9, 0.9, 0.88 ] } },
-		{ kind: 'shark', poi: 'pinacle-large', count: 1, radius: 60, length: 1.7,
+		{ kind: 'shark', species: 'carcharhinus-amblyrhynchos', poi: 'pinacle-large', count: 1, radius: 60, length: 1.7,
 			shape: { height: 0.17, width: 0.15, tail: 1.6, dorsal: 2.2 },
 			colors: { back: [ 0.36, 0.39, 0.42 ], body: [ 0.5, 0.53, 0.56 ], belly: [ 0.9, 0.9, 0.88 ] } }
 	],
@@ -253,6 +253,33 @@ export default {
 		{ type: 'surf', x: 300, y: 0, z: - 480, gain: 1.2 },
 		{ type: 'crunch', follow: 'chlorurus-microrhinos', gain: 0.8 }
 	],
+
+	// Fiches du carnet : courtes et exactes. Taille : longueur totale maximale connue (FishBase),
+	// carapace pour la tortue. Statut UICN indiqué seulement pour les espèces évaluées menacées.
+	species: {
+		'chromis-viridis': { name: 'Chromis vert-bleu', latin: 'Chromis viridis', size: 'jusqu\'à 10 cm',
+			facts: [ 'Vit en groupe au-dessus des coraux branchus et s\'y réfugie au moindre danger.', 'Mange le plancton dans la colonne d\'eau.' ] },
+		'pseudanthias-squamipinnis': { name: 'Barbier rouge', latin: 'Pseudanthias squamipinnis', size: 'jusqu\'à 15 cm',
+			facts: [ 'Femelles orange ; mâles plus grands, violacés, au long rayon dorsal.', 'Hermaphrodite : une femelle peut devenir mâle.' ] },
+		'amphiprion-akindynos': { name: 'Poisson-clown de la Barrière', latin: 'Amphiprion akindynos', size: 'jusqu\'à 12 cm',
+			facts: [ 'Vit dans une anémone dont le mucus de sa peau le protège.', 'Naît mâle ; le plus grand du groupe devient femelle.' ] },
+		'chaetodon-auriga': { name: 'Poisson-papillon cocher', latin: 'Chaetodon auriga', size: 'jusqu\'à 23 cm',
+			facts: [ 'Filament sur la nageoire dorsale, bande noire qui masque l\'œil.', 'Se déplace souvent en couple.' ] },
+		'caesio-teres': { name: 'Fusilier à dos jaune', latin: 'Caesio teres', size: 'jusqu\'à 40 cm',
+			facts: [ 'Bancs en pleine eau le long du récif.', 'Mange le plancton.' ] },
+		'pterocaesio-tile': { name: 'Fusilier néon', latin: 'Pterocaesio tile', size: 'jusqu\'à 30 cm',
+			facts: [ 'Bande bleu électrique sur le flanc.', 'Grands bancs mangeurs de plancton ; la nuit, il s\'abrite dans le récif.' ] },
+		'chlorurus-microrhinos': { name: 'Poisson-perroquet', latin: 'Chlorurus microrhinos', size: 'jusqu\'à 70 cm',
+			facts: [ 'Son bec, fait de dents soudées, racle les algues sur le corail mort.', 'Le calcaire broyé ressort en sable fin : on l\'entend croquer.' ] },
+		'naso-unicornis': { name: 'Nason licorne', latin: 'Naso unicornis', size: 'jusqu\'à 70 cm',
+			facts: [ 'Courte corne sur le front de l\'adulte.', 'Deux lames bleues tranchantes de chaque côté de la queue.', 'Herbivore : broute les algues brunes.' ] },
+		'chelonia-mydas': { name: 'Tortue verte', latin: 'Chelonia mydas', size: 'carapace d\'environ 1 m', status: 'En danger (UICN)',
+			facts: [ 'Adulte herbivore : herbiers et algues.', 'Doit son nom à la couleur verdâtre de sa graisse.', 'Remonte respirer à la surface.' ] },
+		'cheilinus-undulatus': { name: 'Napoléon', latin: 'Cheilinus undulatus', size: 'jusqu\'à 2 m', status: 'En danger (UICN)',
+			facts: [ 'Plus grand des labres ; bosse sur le front des grands adultes.', 'Mange aussi des proies que peu d\'autres touchent : acanthasters, poissons-coffres.', 'Une femelle peut devenir mâle.' ] },
+		'carcharhinus-amblyrhynchos': { name: 'Requin gris de récif', latin: 'Carcharhinus amblyrhynchos', size: 'jusqu\'à 2,5 m', status: 'En danger (UICN)',
+			facts: [ 'Bord arrière de la queue noir.', 'Patrouille le long du tombant.', 'Menacé, il arque le dos et baisse les pectorales : s\'éloigner.' ] }
+	},
 
 	boat: { x: - 14, z: 194, heading: 30 },
 	coast: { direction: 210, distance: 900 }

@@ -341,3 +341,148 @@ h1 {
 	0% { opacity: 1; }
 	100% { opacity: 0; }
 }
+
+/* Éclair de l'appareil photo. */
+#flash {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	z-index: 12;
+	background: #fff;
+	opacity: 0;
+}
+
+#flash.on {
+	animation: flash 0.35s ease-out;
+}
+
+@keyframes flash {
+	0% { opacity: 0.7; }
+	100% { opacity: 0; }
+}
+
+/* Carnet de plongée. */
+.logbook {
+	max-height: 86vh;
+	display: flex;
+	flex-direction: column;
+	width: min(920px, 94vw);
+}
+
+.logbook .tabs {
+	display: flex;
+	gap: 6px;
+	justify-content: center;
+	margin-bottom: 10px;
+}
+
+.logbook .tab {
+	font: inherit;
+	color: inherit;
+	background: rgba(255, 255, 255, 0.06);
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 999px;
+	padding: 5px 14px;
+	cursor: pointer;
+}
+
+.logbook .tab.selected {
+	background: rgba(120, 200, 240, 0.25);
+	border-color: rgba(140, 210, 245, 0.7);
+}
+
+.logbook .tab-body {
+	overflow-y: auto;
+	min-height: 0;
+	flex: 1;
+	text-align: left;
+}
+
+.lb-sum {
+	opacity: 0.8;
+	font-size: 0.9em;
+	text-align: center;
+}
+
+.sheets {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+	gap: 10px;
+}
+
+.sheet {
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 10px;
+	padding: 10px 12px;
+	font-size: 0.88em;
+}
+
+.sheet h3 {
+	margin: 0 0 2px;
+	font-size: 1.05em;
+}
+
+.sheet .latin {
+	margin: 0;
+	font-style: italic;
+	opacity: 0.75;
+}
+
+.sheet .status {
+	margin: 4px 0 0;
+	color: #ffb347;
+	font-weight: 600;
+}
+
+.sheet ul {
+	margin: 6px 0;
+	padding-left: 18px;
+}
+
+.sheet .seen {
+	margin: 0;
+	opacity: 0.6;
+	font-size: 0.9em;
+}
+
+.sheet.unknown {
+	opacity: 0.45;
+	text-align: center;
+}
+
+.dive-list {
+	font-size: 0.88em;
+	opacity: 0.85;
+}
+
+.photos {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 10px;
+}
+
+.photos figure {
+	margin: 0;
+}
+
+.photos img {
+	width: 100%;
+	border-radius: 8px;
+	display: block;
+}
+
+.photos figcaption {
+	font-size: 0.82em;
+	opacity: 0.85;
+	margin-top: 4px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 6px;
+}
+
+.btn.small {
+	padding: 3px 10px;
+	font-size: 0.85em;
+}

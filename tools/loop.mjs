@@ -1,6 +1,6 @@
 // Boucle complète de la phase 3, dans le vrai jeu : accueil → monde → équipement → mise à l'eau
 // depuis le bateau → nage jusqu'à l'échelle → clic « remonter à bord » → bilan → nouvelle
-// plongée en mode Réaliste → réserve d'air → panne d'air → fondu → bilan.
+// plongée en mode Réaliste → réserve d'air → panne d'air → fondu → bilan → carnet (sauvegardé).
 // La panne d'air est accélérée (pression du bloc forcée) : 45 min réelles seraient trop longues.
 // Usage : node tools/loop.mjs [webgpu|webgl|all]   (captures dans tools/out/loop/)
 
@@ -105,6 +105,21 @@ for ( const backend of backends ) {
 	await shot( '8-bilan-air' );
 	await page.getByRole( 'button', { name: 'Accueil' } ).click();
 	check( '« Accueil » : écran d\'accueil', await screen() === 'home' );
+
+	// 5. Carnet : les deux plongées sont enregistrées, et le restent après rechargement (IndexedDB).
+	const divesInLogbook = async () => {
+
+		await page.getByRole( 'button', { name: 'Carnet' } ).first().click();
+		await page.getByRole( 'button', { name: 'Plongées' } ).click();
+		await page.waitForTimeout( 300 );
+		return g( () => document.querySelectorAll( '.dive-list li' ).length );
+
+	};
+	check( 'carnet : 2 plongées enregistrées', await divesInLogbook() === 2 );
+	await shot( '9-carnet' );
+	await page.reload();
+	await page.waitForFunction( () => window.__ready === true, null, { timeout: 120000 } );
+	check( 'carnet : toujours là après rechargement', await divesInLogbook() === 2 );
 
 	check( 'aucune erreur de console', errors.length === 0, errors.slice( 0, 3 ).join( ' | ' ) );
 	await page.close();

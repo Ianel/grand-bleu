@@ -88,6 +88,7 @@ export function createSchools( world, hf, { fishScale = 1, freeze = false, world
 		mat.name = 'Fish.' + cfg.species;
 		const mesh = new THREE.InstancedMesh( geo, mat, count );
 		mesh.name = 'school.' + cfg.species;
+		mesh.userData.length = cfg.length;
 		mesh.frustumCulled = false;
 		mesh.instanceMatrix.setUsage( THREE.DynamicDrawUsage );
 		group.add( mesh );

@@ -171,10 +171,16 @@ for ( const backend of backends ) {
 	await page.waitForTimeout( 900 );
 	const y2 = await armY();
 	check( 'Tab : ordinateur en gros plan puis reposé', y1 > y0 + 0.1 && Math.abs( y2 - y0 ) < 0.05, `bras ${y0.toFixed( 2 )} → ${y1.toFixed( 2 )} → ${y2.toFixed( 2 )} m` );
+	// L : ouvre le carnet ; L le referme et la plongée reprend.
 	await page.keyboard.press( 'KeyL' );
-	await page.waitForTimeout( 200 );
-	d = await state();
-	check( 'KeyL : message « Carnet »', d.toast.includes( 'Carnet' ), d.toast );
+	await page.waitForTimeout( 400 );
+	const lbOpen = await page.evaluate( () => window.__game.screens.current === 'logbook' && ! document.getElementById( 'overlay' ).classList.contains( 'hidden' ) );
+	await page.keyboard.press( 'KeyL' );
+	await page.waitForTimeout( 400 );
+	const lbClosed = await page.evaluate( () => document.getElementById( 'overlay' ).classList.contains( 'hidden' ) && window.__game.input.enabled );
+	check( 'KeyL : carnet ouvert puis refermé', lbOpen && lbClosed );
+	await page.mouse.click( 640, 360 ); // reprendre la capture du pointeur
+	await page.waitForTimeout( 300 );
 
 	// Regard : glisser avec le bouton gauche (ou mouvement si le pointeur est capturé).
 	await page.mouse.move( 640, 360 ); // placement (compte comme un regard si le pointeur est capturé)

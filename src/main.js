@@ -17,6 +17,10 @@ import { createBreathing, updateBreathing } from './player/breathing.js';
 import { createBody } from './player/body.js';
 import { createWristComputer } from './player/wristComputer.js';
 import { createScooter } from './player/scooter.js';
+import { createReefContact } from './game/contact.js';
+import { createObserver } from './game/observe.js';
+import { openStore } from './game/store.js';
+import { createLogbook } from './ui/logbook.js';
 import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
 import { createScreens } from './ui/screens.js';
@@ -65,11 +69,6 @@ async function main() {
 	const computer = createWristComputer( body.left );
 	const readout = {};
 	const scooter = createScooter( camera );
-	const touch = { type: null, fresh: false };
-	let touchTimer = 0, scratchTimer = 0;
-	const scratchEl = document.createElement( 'div' );
-	scratchEl.id = 'scratch';
-	document.body.appendChild( scratchEl );
 	let closeUp = false; // Tab : ordinateur en gros plan
 	await W.warmup();
 
@@ -84,6 +83,10 @@ async function main() {
 	};
 
 	const dive = createDive( { engine, controller, W, fade, toast } );
+	const contact = createReefContact( { W, dive, computer } );
+	const store = await openStore();
+	const observer = createObserver( { W, engine, body, store, toast } );
+	const logbook = createLogbook( { overlay: document.getElementById( 'overlay' ), screens, store, sheets: world.species || {}, worldName: world.name } );
 
 	// --- VR ---
 	const xrControllers = createXRControllers( engine, input.intents );
@@ -119,18 +122,15 @@ async function main() {
 	} ) ) : null;
 
 	let lastBcd = 0;
-	const LATER = { photo: 'Appareil photo', logbook: 'Carnet' };
-	// Retour visuel des commandes (et annonce de celles pas encore prêtes).
+	// Retour visuel des commandes.
 	function feedback( intents ) {
 
 		if ( intents.bcd !== lastBcd && intents.bcd !== 0 ) toast( intents.bcd > 0 ? 'Gilet : gonflage' : 'Gilet : purge' );
 		lastBcd = intents.bcd;
-		for ( const k in LATER ) if ( intents.pressed[ k ] ) toast( `${LATER[ k ]} : bientôt` );
 
 	}
 
 	// Lieux nommés : annoncés discrètement à la première visite.
-	let coralWarn = 0; // rappel « ne pas toucher le corail » sur l'ordinateur, au plus toutes les 30 s
 	const visited = new Set();
 	let poiTimer = 0;
 	function announce( dt ) {
@@ -173,6 +173,8 @@ async function main() {
 
 		}
 		if ( intents.pressed.map && ! input.xrActive ) map.toggle( playerInfo, visited );
+		if ( free && intents.pressed.photo && dive.state.active ) observer.requestPhoto( camera, controller.state.depth );
+		if ( free && intents.pressed.logbook && ! input.xrActive ) openLogbook( true );
 
 		// Menus et mise à l'eau : le plongeur ne nage pas (le monde continue de vivre).
 		const pdt = free ? dt : 0;
@@ -190,30 +192,8 @@ async function main() {
 		announce( dt );
 		if ( ! input.enabled && map.open ) map.hide();
 		map.update( dt, playerInfo, visited );
-		// Contact avec le récif : corail abîmé, rappel discret, égratignure sans combinaison.
-		touchTimer -= dt; scratchTimer -= dt; coralWarn -= dt;
-		if ( controller.state.coralContact && touchTimer <= 0 && dive.state.active ) {
-
-			touchTimer = 0.4;
-			const c = controller.state.contact;
-			W.damage.touch( c[ 0 ], c[ 1 ], c[ 2 ], touch );
-			if ( touch.type ) {
-
-				if ( touch.fresh ) dive.state.record.coral ++;
-				if ( coralWarn <= 0 ) { coralWarn = 30; computer.remind( 'Corail : distance !' ); }
-				if ( ! dive.state.choices.wetsuit && scratchTimer <= 0 ) {
-
-					scratchTimer = 2;
-					scratchEl.classList.remove( 'on' );
-					void scratchEl.offsetWidth; // relance l'animation
-					scratchEl.classList.add( 'on' );
-					computer.remind( 'Égratignure', 3 );
-
-				}
-
-			}
-
-		}
+		contact.update( dt, controller.state );
+		observer.update( dt, camera, dive.state.active && ( input.enabled || input.xrActive ) );
 		residents.update( camPos );
 		particles.update( camera );
 		boat.update( t, camPos.y );
@@ -235,6 +215,7 @@ async function main() {
 	} } );
 	loop.onFrame = ( dt, ms ) => {
 
+		observer.afterRender();
 		dyn.update( dt, loop.frameMs );
 		if ( debug ) debug.frame( ms );
 
@@ -262,6 +243,7 @@ async function main() {
 		controller.state.scooter = false;
 		body.setWetsuit( choices.wetsuit );
 		dive.begin( choices, { pos: params.pos, look: params.look } );
+		observer.begin( dive.state.record );
 		play();
 		if ( ! hintShown ) { hintShown = true; setTimeout( () => toast( 'M : carte du récif', 3000 ), ( params.pos ? 0 : 2600 ) + 2500 ); }
 
@@ -273,7 +255,9 @@ async function main() {
 		if ( document.pointerLockElement ) document.exitPointerLock();
 		map.hide();
 		const names = new Map( ( world.pois || [] ).map( ( p ) => [ p.id, p.name ] ) );
-		screens.debrief( r, { poiNames: r.pois.map( ( id ) => names.get( id ) ), speciesNames: [], newSpecies: 0 } );
+		const sheets = world.species || {};
+		screens.debrief( r, { poiNames: r.pois.map( ( id ) => names.get( id ) ), speciesNames: r.species.map( ( id ) => sheets[ id ].name ), newSpecies: ( r.newSpecies || [] ).length } );
+		store.addDive( r );
 		fade( 0 );
 
 	};
@@ -287,7 +271,21 @@ async function main() {
 	screens.on( 'dive', startDive );
 	screens.on( 'resume', play );
 	screens.on( 'end', () => dive.end( 'quit' ) );
-	screens.on( 'logbook', () => toast( 'Carnet : bientôt' ) );
+	// Carnet : depuis la plongée (L), on y revient ; depuis un écran, on revient à cet écran.
+	function openLogbook( fromDive ) {
+
+		const from = screens.current;
+		if ( fromDive ) { input.enabled = false; if ( document.pointerLockElement ) document.exitPointerLock(); }
+		logbook.show( () => fromDive ? play() : screens.show( from ) );
+
+	}
+	addEventListener( 'keydown', ( e ) => {
+
+		if ( ! logbook.open ) return;
+		if ( e.code === 'Escape' || e.key.toLowerCase() === 'l' ) logbook.close();
+
+	} );
+	screens.on( 'logbook', () => openLogbook( false ) );
 	screens.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ W.qualityKey ]}` );
 	screens.setReady( true );
 	if ( params.autostart ) {
@@ -297,7 +295,7 @@ async function main() {
 
 	}
 
-	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio: sound.audio, map, controller, hf, THREE, lighting, input, schools, dive, screens, W };
+	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio: sound.audio, map, controller, hf, THREE, lighting, input, schools, dive, screens, W, observer, store };
 	window.__ready = true; // lu par tools/shots.mjs
 
 }

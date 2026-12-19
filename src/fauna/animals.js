@@ -39,7 +39,7 @@ export function createAnimals( world, hf, { freeze = false } = {} ) {
 			mesh.scale.setScalar( spec.length * ( 0.9 + 0.2 * brain.rng() ) );
 			mesh.rotation.order = 'YXZ';
 			group.add( mesh );
-			list.push( { brain, mesh, yaw: 0, pitch: 0, acc: 0, kind: spec.kind } );
+			list.push( { brain, mesh, yaw: 0, pitch: 0, acc: 0, kind: spec.kind, species: spec.species, length: spec.length } );
 
 		}
 
