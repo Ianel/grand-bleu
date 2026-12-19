@@ -49,7 +49,7 @@ docs/                 SPEC.md, PROGRESS.md, ASSETS.md
 
 ```bash
 python3 -m http.server 8080          # ou : node tools/serve.mjs
-node --test tests/                   # tests unitaires
+node --test "tests/*.test.js"                  # tests unitaires
 node tools/shots.mjs                 # captures (serveur lancé sur :8080)
 ```
 

@@ -32,7 +32,7 @@ Options utiles : `?debug=1` (images/s, draw calls…), `?backend=webgl`, `?quali
 ## Tests
 
 ```bash
-node --test tests/
+node --test "tests/*.test.js"
 ```
 
 ## Licences
