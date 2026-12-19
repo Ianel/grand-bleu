@@ -419,6 +419,81 @@ herbes allégées ensuite (410 k triangles). Après allègement, seule la captur
 - Pas de plongée de nuit particulière à Nosy Be.
 - Non testé : à l'écran, Quest 3.
 
+## Phase 5 — finition : terminée, en attente de validation
+
+### Ce qui a été fait
+
+- **Réglages** (accueil et pause) : qualité (Auto ou forcée, au prochain chargement), champ de
+  vision, taille du texte, sensibilité et inversion du regard (souris et manette), volumes
+  (général, ambiance, respiration : deux nouveaux bus audio), mouvements réduits, rotation en VR
+  (paliers ou continue, en fonction du temps), touches du clavier réaffectables (une touche ne sert
+  jamais à deux actions ; libellés selon la disposition réelle du clavier, Z et non W en AZERTY).
+  Gardés dans le navigateur ; une valeur invalide reprend sa valeur par défaut.
+- **Accessibilité** : navigation complète au clavier (focus déplacé sur chaque écran, anneau de
+  focus visible), rôles et annonces pour les lecteurs d'écran (onglets du carnet, choix
+  d'équipement, messages, barre de chargement, vue 3D), taille du texte jusqu'à 130 %,
+  **mouvements réduits** activés d'office si le système le demande : houle atténuée, mise à l'eau
+  sans bascule, interface sans animation, flash de photo adouci.
+- **Écran de chargement** : page statique avant le chargement des modules, puis barre de
+  progression (rendu, carte, zones du récif construites, mesure, shaders) sur l'accueil et
+  l'équipement ; on peut parcourir les écrans pendant le chargement. Message sans JavaScript.
+- **Optimisation** : le jeu est limité par le coût des pixels (à demi-résolution, toutes les vues
+  tiennent 60 img/s). L'échelle de rendu dynamique avait une zone morte (17,6-20 ms) qui la laissait
+  à 50-56 img/s ; elle vise maintenant vraiment 60 img/s, sans osciller (essais espacés après un
+  échec). Régulateur testé (`tests/quality.test.js`).
+- **Mise en ligne** : `tools/dist.mjs` copie les seuls fichiers servis dans `dist/` (5,2 Mo) et
+  vérifie les 129 imports relatifs ; workflow GitHub Pages (`.github/workflows/pages.yml` : tests,
+  dist, publication). Le jeu démarre sans erreur ni requête manquante depuis `dist/`, y compris
+  servi dans un sous-chemin comme sur GitHub Pages (`/grand-bleu/`).
+- **README** : réglages, mise en ligne. Outils : `tools/settings.mjs` (chaque réglage dans le vrai
+  jeu), `tools/fps.mjs` (img/s et échelle atteinte en jeu réel).
+
+### Critère : objectifs PC atteints ou écart expliqué
+
+Mesuré en jeu réel (pas figé), 1080p, navigateur sans écran sur l'Intel HD 620, machine calme
+(Chrome de l'utilisateur fermé), une vue chargée par monde (`tools/fps.mjs`) :
+
+| | WebGPU moyenne | WebGL moyenne | WebGPU basse |
+|---|---|---|---|
+| Grande Barrière, départ | 60 img/s, échelle 0,65 | 60, 0,60-0,65 | 60, 0,70-0,75 |
+| Caraïbes, gorgones | 60, 0,65 | 58, 0,60 | 60, 0,70-0,75 |
+| Hawaï, coraux en lobes | 60, 0,65 | 56, 0,65 | 60, 0,70-0,75 |
+| Nosy Be, herbier | 56, 0,60-0,65 | 60, 0,55-0,60 | 60, 0,65-0,70 |
+
+- **60 img/s en 1080p avec échelle dynamique : atteint** sur la plupart des vues (56-58 sur
+  quelques-unes pendant la fenêtre de 10 s, le régulateur étant encore en train d'ajuster).
+- **Écart expliqué** : pour y arriver, l'échelle descend à 0,55-0,75, soit une image calculée à
+  environ 1050×590 à 1400×790 puis agrandie : visiblement plus douce qu'en pleine résolution. À
+  échelle 1, il faut 22 à 30 ms par image (33-45 img/s). La cause est le coût par pixel (eau,
+  caustiques, éclairage calculés dans chaque matériau) sur un GPU de 24 unités ; la réduire
+  demanderait de simplifier ces calculs, au risque de toucher à la couleur de l'eau.
+- Minimum acceptable (30 img/s en Basse) : largement tenu. Draw calls 66-104 (budget 200).
+  Triangles : 300-420 k en qualité moyenne (budget 400 k), jusqu'à 600-750 k au départ de la
+  Grande Barrière en qualité moyenne et haute (mesures du banc de la phase 4) : au-dessus du
+  budget, sans être la limite (le coût est dans les pixels).
+- Mesures sans écran : la composition et la synchronisation diffèrent d'un vrai écran. À
+  confirmer à l'écran avec `?debug=1`.
+
+### Vérifications
+
+- Tests unitaires : 67/67 (dont réglages et régulateur d'échelle).
+- `tools/settings.mjs` (WebGPU et WebGL) : chaque réglage appliqué, touche réaffectée effective en
+  plongée, persistance, retour à l'écran d'origine, aucune erreur.
+- `tools/controls.mjs` : toutes les commandes répondent.
+- Boucle complète (`tools/loop.mjs all`) : réussie sur les deux backends (le script cherche
+  maintenant les onglets du carnet par leur rôle d'onglet).
+- Captures de toutes les vues (WebGPU) : aucune erreur de console.
+
+### Limites connues (honnêtes)
+
+- **Pas encore en ligne** : le dépôt GitHub n'existe pas ; la publication se fera avec le compte
+  de l'utilisateur.
+- Pas de vignettage de confort en VR (prévu avec la VR complète, phase 6).
+- Le texte d'aide « Commandes » de l'accueil montre les touches par défaut (la liste à jour est
+  dans Réglages).
+- Pas de traduction (interface en français seulement, conforme à la spécification).
+- Non testé : lecteur d'écran réel, écran réel, Quest 3.
+
 ## Journal
 
 - Socle : git, CLAUDE.md, docs, Three.js r187 copié dans `vendor/three/`.
@@ -434,8 +509,9 @@ herbes allégées ensuite (410 k triangles). Après allègement, seule la captur
 - 2026-12-19 : phase 4, Caraïbes terminées et validées.
 - 2026-12-19 : phase 4, Hawaï terminé et validé.
 - 2026-12-19 : phase 4, Nosy Be terminé et validé ; phase 4 validée.
+- 2026-12-19 : phase 5 terminée, en attente de validation (mise en ligne à faire avec le compte de l'utilisateur).
 
 ## Prochaine étape
 
-Validation de Nosy Be par l'utilisateur, ce qui clôt la phase 4. Ensuite : phase 5 selon
-`docs/SPEC.md`.
+Validation de la phase 5 par l'utilisateur ; création du dépôt GitHub et mise en ligne sur
+GitHub Pages (avec son accord). Ensuite : phase 6, VR complète.

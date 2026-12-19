@@ -69,8 +69,14 @@ Le jeu n'a ni serveur ni étape de build : il suffit de servir les fichiers en H
 node tools/dist.mjs        # copie index.html, src/, vendor/, assets/, licences dans dist/ et vérifie les imports
 ```
 
-Déposer ensuite le contenu de `dist/` sur n'importe quel hébergement statique HTTPS (GitHub Pages,
-Netlify, Cloudflare Pages…). HTTPS est nécessaire pour la VR (WebXR) et pour WebGPU. Essai local
+**GitHub Pages** (prévu) : le workflow `.github/workflows/pages.yml` lance les tests, prépare `dist/`
+et le publie à chaque poussée sur `main`. Une fois pour toutes : créer le dépôt sur GitHub, y
+pousser `main`, puis Settings → Pages → Source : « GitHub Actions ». Le jeu est alors servi à
+`https://<compte>.github.io/<dépôt>/` (chemins relatifs : aucun réglage de base à faire).
+Pages gratuit exige un dépôt public (privé : offre payante).
+
+Autre hébergeur : déposer le contenu de `dist/` sur n'importe quel hébergement statique HTTPS
+(Netlify, Cloudflare Pages…). HTTPS est nécessaire pour la VR (WebXR) et pour WebGPU. Essai local
 du dossier : `python3 -m http.server 8081 -d dist`.
 
 ## Tester sur le Meta Quest 3 (USB)

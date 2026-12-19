@@ -110,7 +110,7 @@ for ( const backend of backends ) {
 	const divesInLogbook = async () => {
 
 		await page.getByRole( 'button', { name: 'Carnet' } ).first().click();
-		await page.getByRole( 'button', { name: 'Plongées' } ).click();
+		await page.getByRole( 'tab', { name: 'Plongées' } ).click();
 		await page.waitForTimeout( 300 );
 		return g( () => document.querySelectorAll( '.dive-list li' ).length );
 
