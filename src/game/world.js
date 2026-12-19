@@ -87,7 +87,8 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 	residents.fishScale = Q.fish;
 
 	// --- Contenu dépendant de la qualité ---
-	const particles = createParticles( { count: Q.particles, lighting } );
+	// Eau riche en plancton (world.water.plankton) : plus de particules en suspension.
+	const particles = createParticles( { count: Math.round( Q.particles * ( world.water.plankton ?? 1 ) ), lighting } );
 	scene.add( particles.mesh );
 	const shafts = createLightShafts( { count: Q.shafts } );
 	scene.add( shafts.mesh );

@@ -70,7 +70,9 @@ await page.evaluate( async ( { speed, worldId } ) => {
 		if ( d < 2 ) { i ++; stats.poi ++; best = 1e9; since = now; } else {
 
 			const nx = pos.x + dx / d * step, nz = pos.z + dz / d * step;
-			const y = climbUntil > now ? - 3 : Math.min( - 2, g.hf.height( nx, nz ) + 4 );
+			// Fond à moins de 4 m : à mi-chemin entre le fond et la surface.
+			const floor = g.hf.height( nx, nz );
+			const y = climbUntil > now ? Math.max( - 3, floor * 0.5 ) : floor > - 4 ? floor * 0.5 : Math.min( - 2, floor + 4 );
 			pos.set( nx, pos.y + ( y - pos.y ) * 0.05, nz );
 
 		}

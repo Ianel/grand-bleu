@@ -49,7 +49,7 @@ src/world/            noise, heightfield, terrainMesh, placement, floraTypes (JS
 src/fauna/            boidsCore, animalBrain (JS pur), boids.worker.js, fishGeometry, schools,
                       residents (poissons d'abri, animés en shader), animals, animalModels,
                       mammalModels (dauphin, phoque)
-src/worlds/           great-barrier-reef.js, caribbean.js, hawaii.js (config, fiches), catalog.js (menu)
+src/worlds/           great-barrier-reef.js, caribbean.js, hawaii.js, nosy-be.js (config, fiches), catalog.js (menu)
 src/audio/            audioEngine, ambience (houle), breathing, spatial (sons localisés HRTF)
 src/xr/               session (bouton VR + repli WebGL), controllers
 tests/                tests `node --test` (logique pure)
@@ -117,7 +117,9 @@ URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=
   (clairières), `mapLabels`, `lightSpots` (projecteurs de nuit), animaux = archétype (`kind`) +
   réglages (`tune`, dont `feeder` : boucles sous les lumières la nuit) + modèle (`model`: turtle,
   ray, fish, dolphin, seal ; `shape` de la raie : manta) + `flap` + `pod` (groupe qui suit un
-  meneur). Sons : `boat`, `surf`, `crunch`, `whale`. `tests/worlds.test.js` vérifie le contrat.
+  meneur) ; couleurs du modèle (`colors` : taches `spots` des poissons, carapace des tortues).
+  `water.plankton` (multiplie la neige marine), `islets` (îlots à l'horizon), `color` des formes.
+  Sons : `boat`, `surf`, `crunch`, `whale`. `tests/worlds.test.js` vérifie le contrat.
 - Monde chargé : `?world=`, sinon le dernier choisi (préférences), sinon le premier. Changer de
   monde dans les écrans recharge la page (`switchWorld`) et rouvre l'équipement.
 - Quadrilatères face caméra (particules, plancton) : `right = cross( dir, haut )`, `up = cross( right,

@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export function fishGeometry( { back, body, belly, bars = null, barColor = [ 0.95, 0.95, 0.92 ], fins = null }, { height = 0.26, width = 0.12, rings = 10, radial = 8, tail: tailScale = 1, dorsal: dorsalScale = 1 } = {} ) {
+export function fishGeometry( { back, body, belly, bars = null, barColor = [ 0.95, 0.95, 0.92 ], fins = null, spots = null, spotDensity = 14 }, { height = 0.26, width = 0.12, rings = 10, radial = 8, tail: tailScale = 1, dorsal: dorsalScale = 1 } = {} ) {
 
 	const pos = [], col = [], idx = [];
 	// Profil : hauteur et largeur le long du corps (z de +0.5 museau à -0.5 pédoncule).
@@ -29,6 +29,8 @@ export function fishGeometry( { back, body, belly, bars = null, barColor = [ 0.9
 			else if ( t < - 0.35 ) c = belly;
 			else c = body;
 			if ( bars ) for ( const [ b0, b1 ] of bars ) if ( u >= b0 && u <= b1 ) c = barColor;
+			// Taches claires sur le dos et les flancs (requin-baleine) : grille décalée, par sommet.
+			if ( spots && t > - 0.2 && Math.sin( u * spotDensity * Math.PI ) * Math.sin( a * spotDensity * 0.5 + ( Math.floor( u * spotDensity ) % 2 ) * 1.6 ) > 0.8 ) c = spots;
 			col.push( c[ 0 ], c[ 1 ], c[ 2 ] );
 
 		}

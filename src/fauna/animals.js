@@ -10,7 +10,7 @@ const FAR = 150;
 // Fréquence de nage (rad/s) au repos, par modèle ; un monde peut la donner (spec.flap).
 const FLAP = { turtle: 1.4, ray: 1.6, fish: 2.4, dolphin: 3, seal: 1.6 };
 const MODELS = {
-	turtle: () => turtleGeometry(),
+	turtle: ( s ) => turtleGeometry( s.colors ),
 	ray: ( s ) => rayGeometry( s.colors, s.shape ),
 	dolphin: ( s ) => dolphinGeometry( s.colors ),
 	seal: ( s ) => sealGeometry( s.colors ),

@@ -6,10 +6,11 @@ import { TYPES, PALETTES } from '../src/world/floraTypes.js';
 import gbr from '../src/worlds/great-barrier-reef.js';
 import caribbean from '../src/worlds/caribbean.js';
 import hawaii from '../src/worlds/hawaii.js';
+import nosyBe from '../src/worlds/nosy-be.js';
 import { CATALOG } from '../src/worlds/catalog.js';
 
 // Contrat d'un monde : tout ce qu'il nomme existe dans le moteur, et son relief est cohérent.
-for ( const world of [ gbr, caribbean, hawaii ] ) {
+for ( const world of [ gbr, caribbean, hawaii, nosyBe ] ) {
 
 	test( `${world.name} : types de flore, palettes, archétypes et lieux connus`, () => {
 
@@ -105,5 +106,20 @@ test( 'catalogue : chaque monde disponible a son fichier', async () => {
 		assert.equal( m.id, w.id );
 
 	}
+
+} );
+
+test( 'Nosy Be : herbier peu profond, requin-baleine au-dessus des grands fonds', () => {
+
+	const hf = createHeightfield( nosyBe.terrain, nosyBe.seed );
+	const at = ( id ) => nosyBe.pois.find( ( p ) => p.id === id );
+	const herbier = at( 'herbier-tortues' ), large = at( 'grand-large' );
+	const dh = - hf.height( herbier.x, herbier.z ), dl = - hf.height( large.x, large.z );
+	assert.ok( dh > 1.5 && dh < 7, `herbier à ${dh.toFixed( 1 )} m` );
+	assert.ok( dl > 22, `grand large à ${dl.toFixed( 1 )} m` );
+	const shark = nosyBe.animals.find( ( a ) => a.species === 'rhincodon-typus' );
+	assert.equal( shark.poi, 'grand-large' );
+	assert.ok( shark.tune.clear > 15, 'le requin-baleine reste loin du fond' );
+	assert.ok( nosyBe.water.visibility < 20, 'eau chargée de plancton' );
 
 } );

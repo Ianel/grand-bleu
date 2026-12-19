@@ -4,5 +4,5 @@ export const CATALOG = [
 	{ id: 'great-barrier-reef', name: 'Grande Barrière de corail', desc: 'Lagon turquoise, jardins de corail, tombant à 40 m.', available: true },
 	{ id: 'caribbean', name: 'Caraïbes', desc: 'Eau très claire, mur vertical, épave colonisée.', available: true },
 	{ id: 'hawaii', name: 'Hawaï', desc: 'Lave, tunnels, plongée de nuit avec les mantas.', available: true },
-	{ id: 'nosy-be', name: 'Nosy Be', desc: 'Herbiers à tortues, requin-baleine en pleine eau.', available: false }
+	{ id: 'nosy-be', name: 'Nosy Be', desc: 'Herbiers à tortues, requin-baleine en pleine eau.', available: true }
 ];

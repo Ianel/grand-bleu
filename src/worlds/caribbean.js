@@ -78,6 +78,9 @@ POIS.push( ...minorPois( POIS ) );
 const pinnacleOf = ( p ) => ( { x: p.x, z: p.z, ...p.pinnacle } );
 const gardenOf = ( p ) => ( { x: p.x, z: p.z, ...p.garden } );
 
+// Tortue imbriquée : carapace ambrée marbrée de brun, plastron jaune pâle.
+const HAWKSBILL = { shell: [ 0.5, 0.3, 0.12 ], plastron: [ 0.78, 0.7, 0.45 ], skin: [ 0.34, 0.27, 0.18 ] };
+
 const SPECIES = {
 	'chromis-cyanea': { name: 'Chromis bleu', latin: 'Chromis cyanea', size: 'jusqu\'à 15 cm',
 		facts: [ 'Nuages bleu vif au-dessus du récif.', 'Mange le plancton en pleine eau et se réfugie dans le corail au moindre danger.' ] },
@@ -258,9 +261,9 @@ export default {
 			shape: { height: 0.12, width: 0.1, tail: 1.0, dorsal: 0.8 },
 			colors: { back: [ 0.32, 0.38, 0.38 ], body: [ 0.7, 0.73, 0.74 ], belly: [ 0.9, 0.9, 0.9 ] } },
 		// Tortues imbriquées : herbier, éponges.
-		{ kind: 'turtle', species: 'eretmochelys-imbricata', poi: 'herbier', count: 1, radius: 30, length: 0.8 },
-		{ kind: 'turtle', species: 'eretmochelys-imbricata', poi: 'eponges-geantes', count: 1, radius: 30, length: 0.85 },
-		{ kind: 'turtle', species: 'eretmochelys-imbricata', poi: 'gorgones', count: 1, radius: 35, length: 0.8 }
+		{ kind: 'turtle', species: 'eretmochelys-imbricata', poi: 'herbier', count: 1, radius: 30, length: 0.8, colors: HAWKSBILL },
+		{ kind: 'turtle', species: 'eretmochelys-imbricata', poi: 'eponges-geantes', count: 1, radius: 30, length: 0.85, colors: HAWKSBILL },
+		{ kind: 'turtle', species: 'eretmochelys-imbricata', poi: 'gorgones', count: 1, radius: 35, length: 0.8, colors: HAWKSBILL }
 	],
 
 	species: SPECIES,

@@ -19,7 +19,7 @@ fichiers en cache : après une mise à jour, un simple rechargement suffit. Avec
 recharger alors avec **Ctrl+Maj+R**.
 
 Mondes disponibles : Grande Barrière de corail, Caraïbes, Hawaï (avec la plongée de nuit aux
-mantas : choisir « Nuit » à l'équipement).
+mantas : choisir « Nuit » à l'équipement), Nosy Be (requin-baleine au large, herbiers à tortues).
 
 Déroulé : accueil → choix du monde → équipement (combinaison ou non, mode Détente ou Réaliste,
 heure) → mise à l'eau depuis le bateau → plongée → retour par l'échelle (clic gauche) → bilan.

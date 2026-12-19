@@ -18,7 +18,9 @@ const VIEWS = [
 	{ world: 'caribbean', name: 'car. épave', pos: '-120,-7,-168', look: '0,-15' },
 	{ world: 'hawaii', name: 'haw. départ', pos: '34,-6,-76', look: '160,-25' },
 	{ world: 'hawaii', name: 'haw. lobes', pos: '50,-10,52', look: '180,-25' },
-	{ world: 'hawaii', name: 'haw. mantas nuit', pos: '40,-10.6,-63.5', look: '180,50', extra: '&time=night' }
+	{ world: 'hawaii', name: 'haw. mantas nuit', pos: '40,-10.6,-63.5', look: '180,50', extra: '&time=night' },
+	{ world: 'nosy-be', name: 'nos. départ', pos: '22,-5,40', look: '180,-22' },
+	{ world: 'nosy-be', name: 'nos. herbier', pos: '-82.5,-2.2,-393.5', look: '180,-3' }
 ];
 
 const server = await serve( PORT );

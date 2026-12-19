@@ -27,8 +27,13 @@ function paint( g, fn, flap = [ 0, 0 ] ) {
 
 }
 
-/** Tortue verte (Chelonia mydas) : carapace, plastron, tête, quatre nageoires. */
-export function turtleGeometry() {
+/**
+ * Tortue (verte par défaut) : carapace, plastron, tête, quatre nageoires.
+ * colors : { shell, plastron, skin } (tortue imbriquée : carapace ambrée marbrée).
+ */
+export function turtleGeometry( colors = {} ) {
+
+	const SH = colors.shell || [ 0.3, 0.21, 0.1 ], PL = colors.plastron || [ 0.62, 0.56, 0.34 ], SK = colors.skin || [ 0.38, 0.35, 0.27 ];
 
 	const parts = [];
 	// Carapace : ellipsoïde aplati, écailles suggérées par des sillons de couleur.
@@ -39,23 +44,23 @@ export function turtleGeometry() {
 	shell.computeVertexNormals();
 	parts.push( paint( shell, ( x, y, z ) => {
 
-		if ( y < 0.01 ) return [ 0.62, 0.56, 0.34 ];                 // plastron jaunâtre
+		if ( y < 0.01 ) return PL;                                    // plastron
 		// Écailles : sillons sombres et marbrures rayonnantes.
 		const groove = Math.abs( Math.sin( x * 9 ) ) < 0.16 || Math.abs( Math.sin( z * 7 + 0.5 ) ) < 0.14;
 		const mottle = 0.75 + 0.25 * Math.sin( x * 37 + z * 23 ) * Math.sin( z * 31 - x * 11 );
 		const k = ( groove ? 0.45 : 1 ) * mottle;
-		return [ 0.3 * k, 0.21 * k, 0.1 * k ];
+		return [ SH[ 0 ] * k, SH[ 1 ] * k, SH[ 2 ] * k ];
 
 	} ) );
 	// Tête et cou.
 	const head = new THREE.SphereGeometry( 0.1, 10, 8 );
 	head.scale( 0.95, 0.8, 1.3 );
 	head.translate( 0, 0.02, 0.6 );
-	parts.push( paint( head, () => [ 0.36, 0.33, 0.24 ] ) );
+	parts.push( paint( head, () => SK.map( ( v ) => v * 0.95 ) ) );
 	const neck = new THREE.CylinderGeometry( 0.07, 0.09, 0.16, 8 );
 	neck.rotateX( Math.PI / 2 );
 	neck.translate( 0, 0.01, 0.5 );
-	parts.push( paint( neck, () => [ 0.4, 0.38, 0.3 ] ) );
+	parts.push( paint( neck, () => SK.map( ( v ) => v * 1.05 ) ) );
 	// Nageoires : palettes aplaties. flap = [côté, amplitude].
 	for ( const side of [ - 1, 1 ] ) {
 
@@ -63,12 +68,12 @@ export function turtleGeometry() {
 		front.scale( 0.62, 0.05, 0.17 );
 		front.rotateY( side * 0.45 );
 		front.translate( side * 0.55, - 0.02, 0.16 );
-		parts.push( paint( front, ( x ) => ( Math.abs( x ) > 0.8 ? [ 0.5, 0.47, 0.38 ] : [ 0.38, 0.35, 0.27 ] ), [ side, 1 ] ) );
+		parts.push( paint( front, ( x ) => ( Math.abs( x ) > 0.8 ? SK.map( ( v ) => v * 1.3 ) : SK ), [ side, 1 ] ) );
 		const rear = new THREE.SphereGeometry( 0.5, 10, 5 );
 		rear.scale( 0.28, 0.04, 0.14 );
 		rear.rotateY( - side * 0.6 );
 		rear.translate( side * 0.3, - 0.02, - 0.42 );
-		parts.push( paint( rear, () => [ 0.38, 0.35, 0.27 ], [ side, 0.35 ] ) );
+		parts.push( paint( rear, () => SK, [ side, 0.35 ] ) );
 
 	}
 

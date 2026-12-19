@@ -75,6 +75,20 @@ export function createBoat( cfg, waveAmplitude ) {
 
 	}
 
+	// Îlots (config islets : direction °, distance, largeur, hauteur) : colline boisée sur une plage.
+	for ( const it of cfg.islets || [] ) {
+
+		const a = THREE.MathUtils.degToRad( it.direction );
+		const hill = new THREE.Mesh( new THREE.SphereGeometry( 1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2 ), green );
+		hill.scale.set( it.width / 2, it.height, it.width / 2.6 );
+		hill.position.set( Math.sin( a ) * it.distance, - 1, Math.cos( a ) * it.distance );
+		const shore = new THREE.Mesh( new THREE.CylinderGeometry( 1, 1, 1, 20 ), sand );
+		shore.scale.set( it.width * 0.6, 2.4, it.width * 0.48 );
+		shore.position.copy( hill.position );
+		coast.add( hill, shore );
+
+	}
+
 	const beach = new THREE.Mesh( new THREE.CylinderGeometry( 1, 1, 1, 24 ), sand );
 	beach.scale.set( 420, 3, 110 );
 	beach.position.set( Math.sin( az ) * cfg.coast.distance, - 1, Math.cos( az ) * cfg.coast.distance );

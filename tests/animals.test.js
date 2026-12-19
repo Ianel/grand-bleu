@@ -161,3 +161,24 @@ test( 'dauphins : les suivants restent groupés derrière le meneur', () => {
 	assert.ok( Math.hypot( lead.x, lead.z ) > 5, 'le groupe se déplace' );
 
 } );
+
+test( 'requin-baleine (réglages de Nosy Be) : reste en pleine eau, près de la surface', async () => {
+
+	const { default: nosyBe } = await import( '../src/worlds/nosy-be.js' );
+	const spec = nosyBe.animals.find( ( a ) => a.species === 'rhincodon-typus' );
+	const floor = () => - 30;
+	const w = createAnimal( spec.kind, { x: 0, z: 0, radius: spec.radius }, 7, floor, spec.tune );
+	const e = { ...env(), height: floor };
+	let deepest = 0, shallowest = - 99;
+	for ( let i = 0; i < 15 * 600; i ++ ) {
+
+		stepAnimal( w, 1 / 15, e );
+		if ( i > 15 * 30 ) { deepest = Math.min( deepest, w.y ); shallowest = Math.max( shallowest, w.y ); }
+
+	}
+
+	assert.ok( deepest > - 12, `jamais plus bas que 12 m (min y = ${deepest.toFixed( 1 )})` );
+	assert.ok( shallowest < - 0.8, `ne sort pas de l'eau (max y = ${shallowest.toFixed( 1 )})` );
+	assert.ok( Math.hypot( w.x, w.z ) < spec.radius + 10, 'reste sur son territoire' );
+
+} );

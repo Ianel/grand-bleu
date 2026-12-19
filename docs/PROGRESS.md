@@ -364,6 +364,61 @@ conservée.
 - Le chant de baleine est une synthèse, pas un enregistrement.
 - Non testé : à l'écran, Quest 3.
 
+## Phase 4 — mondes : Nosy Be terminé, en attente de validation (fin de la phase 4)
+
+### Ce qui a été fait (Nosy Be, Madagascar)
+
+- **Monde** `src/worlds/nosy-be.js` : du sud au nord, lagon peu profond (3-4 m) couvert
+  d'**herbiers** (trois prairies), platier et crête du récif frangeant (2-3 m), pente de corail de
+  5 à 20 m (coraux mous, tables, anémones, patates), puis de grands fonds de sable vers 25-35 m.
+  Eau **verte à turquoise**, chargée de plancton (visibilité 17 m, deux fois plus de particules
+  en suspension), 27 °C. Îlots boisés à l'horizon depuis la surface. 18 lieux nommés.
+- **Requin-baleine en pleine eau** : un individu de 7 m qui croise entre 2 et 11 m au-dessus des
+  grands fonds (« Le passage des requins-baleines »), lentement, peu farouche ; dos gris-bleu semé
+  de taches claires.
+- **Herbier à tortues** : six tortues vertes broutent et se reposent dans les herbiers ; deux
+  tortues imbriquées (carapace ambrée) sur le récif.
+- **Faune** (vérifiée pour la région) : poisson-clown mouffette (Amphiprion akallopisos, celui de
+  l'océan Indien occidental), demoiselle à trois bandes, barbiers rouges, poisson-scorpion de
+  l'océan Indien, poisson-papillon cocher, carangues bleues, vivaneaux à raies bleues, raie
+  pastenague à points bleus. 11 fiches, statuts UICN vérifiés.
+- **Moteur, options génériques** : taches sur les poissons (`colors.spots`), couleurs de la tortue
+  (`colors` : la tortue imbriquée des Caraïbes a maintenant aussi sa carapace ambrée), plancton
+  (`water.plankton`), îlots (`islets`).
+- **Outil** : `tools/explore.mjs` nage à mi-hauteur quand le fond est à moins de 4 m (avant, il
+  visait 2 m et restait bloqué sous les hauts-fonds de 1 à 2 m).
+
+### Critères
+
+- « Chaque monde se reconnaît sur une seule capture » : à juger par l'utilisateur sur
+  `docs/captures-nosy-be.jpg` (eau verte, herbiers, requin-baleine). Les quatre mondes ont
+  maintenant chacun leur teinte d'eau et leur signature.
+- « Aucune modification du moteur propre à un monde » : tenu (`tests/worlds.test.js` vérifie le
+  contrat des quatre mondes).
+- Tests unitaires : 58/58 (dont requin-baleine en pleine eau, profondeurs de l'herbier et du large).
+- Captures : toutes les vues des quatre mondes sur les deux backends, aucune erreur de console
+  (avant l'allègement de l'herbier, puis les vues modifiées en WebGPU et l'herbier en WebGL).
+- Boucle complète (`tools/loop.mjs all`) : réussie.
+- Parcours de 10 min à 3 m/s dans Nosy Be (WebGPU, après correction) : 1,79 km, 12 lieux, aucun
+  blocage, aucune erreur ; 2 images > 50 ms en 10 min ; géométries 108-130, tas JS 48-66 Mo.
+
+### Mesures (indicatives)
+
+Machine moins chargée que pour Hawaï (charge ≈ 4-5). Médiane, qualité moyenne, 1080p :
+départ de Nosy Be 22 ms (WebGPU) / 26 ms (WebGL), comparable aux autres mondes dans le même passage.
+L'herbier était la vue la plus lourde du jeu (852 k triangles, 41 ms WebGPU / 46 ms WebGL) :
+herbes allégées ensuite (410 k triangles). Après allègement, seule la capture a été refaite
+(17,6 ms affichés, une image) : **le banc n'a pas été relancé**.
+
+### Limites connues (honnêtes)
+
+- Le requin-baleine utilise le modèle de poisson générique agrandi : pas de tête large et plate, pas
+  de bouche ; il ne filtre pas en surface.
+- Les raies à points bleus sont petites et peu visibles dans l'eau verte.
+- Le champ d'anémones est peu lisible sur la capture.
+- Pas de plongée de nuit particulière à Nosy Be.
+- Non testé : à l'écran, Quest 3.
+
 ## Journal
 
 - Socle : git, CLAUDE.md, docs, Three.js r187 copié dans `vendor/three/`.
@@ -378,8 +433,9 @@ conservée.
 - 2026-12-19 : bateau ajouté sur la carte (position, cap, distance) ; phase 3 validée.
 - 2026-12-19 : phase 4, Caraïbes terminées et validées.
 - 2026-12-19 : phase 4, Hawaï terminé et validé.
+- 2026-12-19 : phase 4, Nosy Be terminé, en attente de validation.
 
 ## Prochaine étape
 
-Validation d'Hawaï par l'utilisateur, puis Nosy Be (requin-baleine en pleine eau, herbier à
-tortues) — dernier monde de la phase 4.
+Validation de Nosy Be par l'utilisateur, ce qui clôt la phase 4. Ensuite : phase 5 selon
+`docs/SPEC.md`.
