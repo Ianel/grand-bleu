@@ -28,10 +28,11 @@ Options utiles : `?debug=1` (images/s, draw calls…), `?backend=webgl`, `?quali
 | Sprint | Maj |
 | Purger / gonfler le gilet | touches physiques A / E en AZERTY (Q / E en QWERTY) |
 | Lampe | F |
+| Carte du récif (lieux, position) | M (la nage continue carte ouverte) |
 | Pause | Échap (le plongeur est figé, « Reprendre » pour continuer) |
 
 R (scooter), Tab (ordinateur), L (carnet), clic gauche/droit : prévus en phase 3, un message l'indique.
-Manette standard : sticks, A/B monter/descendre, gâchettes gilet, X lampe (non testée ici, faute de manette).
+Manette standard : sticks, A/B monter/descendre, gâchettes gilet, X lampe, Select carte (non testée ici, faute de manette).
 
 ## Tester sur le Meta Quest 3 (USB)
 

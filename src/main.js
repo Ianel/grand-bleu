@@ -34,6 +34,7 @@ import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
 import { createMenus } from './ui/menus.js';
 import { createToast } from './ui/toast.js';
+import { createMap } from './ui/map.js';
 
 const WORLDS = [ 'great-barrier-reef' ];
 const params = readParams();
@@ -71,6 +72,8 @@ async function main() {
 	const look = params.look || [ sp.yaw, sp.pitch ];
 	const residents = createResidents( world.residents || [] );
 	// Modèles externes du manifeste (s'il y en a) avant la construction des premières zones.
+	menus.status( 'Dessin de la carte…' );
+	const map = createMap( world, hf );
 	const replaced = await loadAssets();
 	if ( replaced.length ) console.info( 'Modèles chargés :', replaced.join( ', ' ) );
 	const zones = createZones( {
@@ -209,6 +212,7 @@ async function main() {
 	// Lieux nommés : annoncés discrètement à la première visite.
 	let coralWarn = 0; // rappel « ne pas toucher le corail » au plus toutes les 90 s
 	const visited = new Set();
+	let hintShown = false;
 	let poiTimer = 0;
 	function announce( dt ) {
 
@@ -241,6 +245,7 @@ async function main() {
 		}
 
 		feedback( intents );
+		if ( intents.pressed.map && ! input.xrActive ) map.toggle( playerInfo, visited );
 
 		// Accueil et pause : le plongeur est figé (le monde continue de vivre derrière le menu).
 		const pdt = input.enabled || input.xrActive ? dt : 0;
@@ -255,6 +260,8 @@ async function main() {
 		zones.update( camPos, dt );
 		features.update( camPos, world.water.visibility * 1.6 );
 		announce( dt );
+		if ( ! input.enabled && map.open ) map.hide();
+		map.update( dt, playerInfo, visited );
 		if ( controller.state.coralContact && coralWarn <= 0 ) { coralWarn = 90; toast( 'Attention au corail : il est vivant et fragile. Gardez vos distances.', 4000 ); }
 		coralWarn -= dt;
 		residents.update( camPos );
@@ -324,6 +331,7 @@ async function main() {
 		input.enabled = true;
 		input.lock();
 		startAudio();
+		if ( ! hintShown ) { hintShown = true; setTimeout( () => toast( 'M : carte du récif', 3000 ), 2500 ); }
 
 	}
 
@@ -337,7 +345,7 @@ async function main() {
 	menus.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ qualityKey ]}` );
 	menus.ready();
 	if ( params.autostart ) { menus.hide(); input.enabled = true; }
-	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio, controller, hf, THREE, lighting, input, schools };
+	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio, map, controller, hf, THREE, lighting, input, schools };
 	window.__ready = true; // lu par tools/shots.mjs
 
 }

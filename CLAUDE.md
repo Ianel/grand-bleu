@@ -34,7 +34,7 @@ vendor/three/         r187 : build/three.{core,webgpu,tsl}.js + examples/jsm (so
 src/main.js           démarrage
 src/core/             engine (renderer remplaçable), loop, quality, input, debug, params, rng
 src/player/           controller (nage), buoyancy (forces), breathing, bubbles
-src/ui/               menus, style.css
+src/ui/               menus, toast, map (carte du récif), style.css
 src/ocean/            absorption (JS pur), waterMedium (TSL), lighting, surface, caustics,
                       lightShafts, particles, currents (houle)
 src/world/            noise, heightfield, terrainMesh, placement, floraTypes (JS pur, testés),

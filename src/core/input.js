@@ -14,7 +14,8 @@ export const DEFAULT_BINDINGS = {
 	lamp: [ 'KeyF' ],
 	scooter: [ 'KeyR' ],
 	computer: [ 'Tab' ],
-	logbook: [ 'KeyL' ]
+	logbook: [ 'KeyL' ],
+	map: [ 'KeyM', 'Semicolon' ] // lettre M en QWERTY (KeyM) et en AZERTY (Semicolon)
 };
 
 export function createIntents() {
@@ -26,7 +27,7 @@ export function createIntents() {
 		sprint: false,
 		bcd: 0,                    // -1 purger, +1 gonfler
 		snapTurn: 0,               // -1 / +1 (VR)
-		pressed: { lamp: false, interact: false, photo: false, computer: false, logbook: false, scooter: false }
+		pressed: { lamp: false, interact: false, photo: false, computer: false, logbook: false, scooter: false, map: false }
 	};
 
 }
@@ -167,6 +168,8 @@ export class Input {
 			i.sprint = i.sprint || p.buttons[ 7 ].value > 0.5;
 			if ( p.buttons[ 2 ].pressed && ! this._padLamp ) i.pressed.lamp = true;
 			this._padLamp = p.buttons[ 2 ].pressed;
+			if ( p.buttons[ 8 ] && p.buttons[ 8 ].pressed && ! this._padMap ) i.pressed.map = true; // Select / Vue
+			this._padMap = !! ( p.buttons[ 8 ] && p.buttons[ 8 ].pressed );
 
 		}
 

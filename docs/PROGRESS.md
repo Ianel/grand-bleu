@@ -112,6 +112,12 @@ remplacés par une texture de bruit (`src/world/noiseTexture.js`).
   toucher au code ; fichier absent → procédural). Candidats CC0 et CC-BY listés dans
   `docs/ASSETS.md`. **Aucun n'a été téléchargé** : ils sont sur Sketchfab (compte requis).
 - Outils : `tools/explore.mjs` (parcours long), nouvelles vues de lieux dans `tools/shots.mjs`.
+- **Carte du récif** (touche M ; « ; » en AZERTY ; Select à la manette) : relief vu de dessus avec
+  courbes de niveau tous les 10 m, lieux nommés (remplis une fois visités), flèche du plongeur
+  orientée selon le regard, profondeur et lieu le plus proche. La nage continue carte ouverte ;
+  la carte se ferme à la pause. Fond calculé une fois au chargement (~200 ms), dessus redessiné
+  5 fois par seconde seulement quand elle est ouverte. Pas affichée en VR (prévu sur l'ordinateur
+  de poignet, phase 3). Capture : `docs/capture-carte.png`.
 
 ### Critères (« 30 min d'exploration sans répétition gênante, sans saccade de chargement ni fuite de mémoire »)
 
@@ -126,7 +132,7 @@ remplacés par une texture de bruit (`src/world/noiseTexture.js`).
       Mesure sans écran : à confirmer à l'écran avec `?debug=1`.
 - [~] **Répétition** : 33 lieux de caractère différent, mais les coraux restent procéduraux
       (2 variantes de forme par type et par zone). À juger en jouant.
-- [x] 24 tests unitaires et `tools/controls.mjs` (28 commandes) passent sur WebGPU.
+- [x] 24 tests unitaires et `tools/controls.mjs` (29 commandes, dont la carte) passent sur WebGPU et WebGL 2.
 - [x] Captures des deux backends, 17 vues chacune : 0 erreur de console
       (`docs/captures-phase2-*.jpg`).
 

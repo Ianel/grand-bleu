@@ -125,6 +125,15 @@ for ( const backend of backends ) {
 	d = await state();
 	check( 'F : éteindre la lampe', d.lamp === c.lamp && /éteinte/.test( d.toast ), d.toast );
 
+	// Carte : M ouvre, M ferme.
+	await page.keyboard.press( 'KeyM' );
+	await page.waitForTimeout( 300 );
+	const mapOpen = await page.evaluate( () => document.getElementById( 'map' ).classList.contains( 'visible' ) );
+	await page.keyboard.press( 'KeyM' );
+	await page.waitForTimeout( 300 );
+	const mapClosed = ! await page.evaluate( () => document.getElementById( 'map' ).classList.contains( 'visible' ) );
+	check( 'M ouvre et ferme la carte', mapOpen && mapClosed, mapOpen ? ( mapClosed ? '' : 'reste ouverte' ) : 'ne s\'ouvre pas' );
+
 	for ( const [ key, word ] of [ [ 'KeyR', 'Scooter' ], [ 'Tab', 'Ordinateur' ], [ 'KeyL', 'Carnet' ] ] ) {
 
 		await page.keyboard.press( key );

@@ -143,3 +143,42 @@ h1 {
 #toast.visible {
 	opacity: 1;
 }
+
+/* Carte du récif (touche M) : la nage continue derrière. */
+#map {
+	position: fixed;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: min(78vh, 90vw);
+	padding: 10px 12px 8px;
+	border-radius: 10px;
+	background: rgba(2, 20, 34, 0.82);
+	color: #e8f6ff;
+	font-size: 13px;
+	display: none;
+	z-index: 14;
+	pointer-events: none;
+}
+#map.visible {
+	display: block;
+}
+#map canvas {
+	display: block;
+	width: 100%;
+	aspect-ratio: 1;
+	border-radius: 6px;
+}
+#map .map-head, #map .map-foot {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 2px 2px 7px;
+}
+#map .map-foot {
+	margin: 7px 2px 0;
+	opacity: 0.8;
+}
+#map .map-pos {
+	text-align: right;
+}
