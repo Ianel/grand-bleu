@@ -47,8 +47,31 @@ Options utiles : `?debug=1` (images/s, draw calls…), `?backend=webgl`, `?quali
 | Carnet | L |
 | Pause (finir la plongée) | Échap (le plongeur est figé, « Reprendre » pour continuer) |
 
+Toutes les touches se changent dans **Réglages** (accueil ou pause) ; le tableau donne celles par défaut.
+
 Observer une espèce : la regarder environ 1,5 s d'assez près, ou la photographier.
 Manette standard : sticks, A/B monter/descendre, gâchettes gilet, X lampe, Select carte (non testée ici, faute de manette).
+
+## Réglages
+
+Depuis l'accueil ou la pause : qualité (Auto mesure la machine au chargement ; un choix forcé
+s'applique au prochain chargement), champ de vision, taille du texte, sensibilité et inversion du
+regard, volumes (général, ambiance, respiration), **mouvements réduits** (houle atténuée, mise à
+l'eau sans bascule, interface sans animation ; activé d'office si le système le demande), rotation
+en VR (par paliers ou continue) et touches du clavier (affichées selon la disposition du clavier).
+Les réglages sont gardés dans le navigateur.
+
+## Mettre en ligne (hébergement statique, HTTPS)
+
+Le jeu n'a ni serveur ni étape de build : il suffit de servir les fichiers en HTTPS.
+
+```bash
+node tools/dist.mjs        # copie index.html, src/, vendor/, assets/, licences dans dist/ et vérifie les imports
+```
+
+Déposer ensuite le contenu de `dist/` sur n'importe quel hébergement statique HTTPS (GitHub Pages,
+Netlify, Cloudflare Pages…). HTTPS est nécessaire pour la VR (WebXR) et pour WebGPU. Essai local
+du dossier : `python3 -m http.server 8081 -d dist`.
 
 ## Tester sur le Meta Quest 3 (USB)
 
@@ -66,7 +89,7 @@ WebXR exige HTTPS ou `localhost`. Le plus simple : rediriger le port du casque v
 
 Pour comparer les backends en VR : `?xr=webgl` force le renderer WebGL pour la session.
 Commandes VR (provisoires) : stick gauche = nager vers le regard ; stick droit = rotation par paliers
-(gauche/droite) et monter/descendre (haut/bas) ; gâchette droite = vite ; bouton A = lampe.
+ou continue selon les réglages (gauche/droite) et monter/descendre (haut/bas) ; gâchette droite = vite ; bouton A = lampe.
 
 ## Tests et outils de développement
 
@@ -79,6 +102,8 @@ node tools/shots.mjs                 # captures WebGPU + WebGL dans tools/out/
 node tools/bench.mjs 1920 1080       # mesures par qualité et backend
 node tools/controls.mjs              # presse chaque touche dans le vrai jeu et vérifie l'effet
 node tools/loop.mjs all              # boucle complète : accueil → plongée → bilan → carnet
+node tools/settings.mjs              # écran Réglages : chaque réglage, touches, persistance
+node tools/dist.mjs                  # dossier dist/ à mettre en ligne
 ```
 
 ## Licences
