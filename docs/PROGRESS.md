@@ -240,7 +240,7 @@ qu'en qualité Basse.
 - La bascule arrière est une animation de caméra simple (pas de corps qui bascule).
 - Les noms français de certains poissons varient selon les sources ; le nom latin fait foi.
 
-## Phase 4 — mondes : Caraïbes terminées, en attente de validation (Hawaï et Nosy Be ensuite)
+## Phase 4 — mondes : Caraïbes validées par l'utilisateur le 2026-12-19 (Hawaï et Nosy Be ensuite)
 
 ### Ce qui a été fait (Caraïbes)
 
@@ -310,7 +310,7 @@ départ de la Grande Barrière (78 appels), après allègement de cette forêt.
 - 2026-12-19 : phase 3 (déroulé complet, modes, combinaison, corps, ordinateur, scooter, corail,
   espèces, photo, carnet IndexedDB) terminée.
 - 2026-12-19 : bateau ajouté sur la carte (position, cap, distance) ; phase 3 validée.
-- 2026-12-19 : phase 4, Caraïbes terminées, en attente de validation.
+- 2026-12-19 : phase 4, Caraïbes terminées et validées.
 
 ## Prochaine étape
 
