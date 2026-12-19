@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Grand Bleu</title>
+	<link rel="icon" href="data:,">
+	<script type="importmap">
+	{ "imports": {
+		"three": "./vendor/three/build/three.webgpu.js",
+		"three/webgpu": "./vendor/three/build/three.webgpu.js",
+		"three/tsl": "./vendor/three/build/three.tsl.js",
+		"three/addons/": "./vendor/three/examples/jsm/"
+	} }
+	</script>
+	<link rel="stylesheet" href="src/ui/style.css">
+</head>
+<body>
+	<div id="overlay">
+		<div class="panel">
+			<h1>Grand Bleu</h1>
+			<p class="subtitle">Grande Barrière de corail — prototype</p>
+			<p id="status">Chargement…</p>
+			<div class="buttons">
+				<button id="start" class="btn primary" disabled>Plonger</button>
+				<span id="vr-slot"></span>
+			</div>
+			<dl class="keys">
+				<dt>W A S D</dt><dd>nager (touches physiques : Z Q S D en AZERTY)</dd>
+				<dt>Souris</dt><dd>regarder</dd>
+				<dt>Espace / C</dt><dd>monter / descendre</dd>
+				<dt>Maj</dt><dd>nager vite</dd>
+				<dt>A / E</dt><dd>purger / gonfler le gilet (touches physiques AZERTY)</dd>
+				<dt>F</dt><dd>lampe</dd>
+				<dt>Échap</dt><dd>pause</dd>
+			</dl>
+			<p class="disclaimer">Ce jeu n'est pas un outil de formation à la plongée.</p>
+		</div>
+	</div>
+	<script type="module" src="src/main.js"></script>
+</body>
+</html>

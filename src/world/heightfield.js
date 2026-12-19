@@ -51,7 +51,9 @@ export function createHeightfield( terrainConfig, seed ) {
 	function wallDistance( x, z ) {
 
 		const line = wall.z + wall.amplitude * Math.sin( x * wall.frequency ) + wall.noise * fbm2( nWall, x * 0.015, 0.5, 3 );
-		return z - line;
+		// Éperons et sillons : le bord du récif avance et recule tous les 10 à 20 m.
+		const spurs = ( wall.spurs || 0 ) * fbm2( nWall, x * ( wall.spurScale || 0.1 ), 7.5, 2 );
+		return z - line - spurs;
 
 	}
 
@@ -87,6 +89,8 @@ export function createHeightfield( terrainConfig, seed ) {
 		const sand = sandiness( x, z );
 		const amp = detail.amplitude * ( 1 - sand ) + detail.sandAmplitude * sand;
 		y += amp * fbm2( nDetail, x * detail.scale, z * detail.scale, 4 );
+		// Détail fin du récif (blocs, rainures), atténué sur le sable.
+		if ( detail.fine ) y += detail.fine * ( 1 - sand * 0.8 ) * fbm2( nDetail, x * detail.fineScale + 31, z * detail.fineScale - 17, 2 );
 		return Math.min( y, - 0.8 );
 
 	}

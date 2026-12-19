@@ -1,0 +1,185 @@
+// Nage du plongeur : inertie, traînée quadratique, poussée dans la direction du regard,
+// flottabilité réelle (buoyancy.js), houle, collisions sphère contre relief et coraux.
+// Reçoit des intentions, jamais des touches.
+
+import * as THREE from 'three/webgpu';
+import { createDiver, netBuoyancyForce, totalMass, neutralBcdGas, pressureBar, SEAWATER_DENSITY } from './buoyancy.js';
+import { surgeForce } from '../ocean/currents.js';
+
+const DRAG_K = 0.5 * SEAWATER_DENSITY * 0.9 * 0.12;   // ½ ρ Cd A ≈ 55 N/(m/s)²
+const CRUISE = 0.8, SPRINT = 1.3;                       // m/s
+const F_CRUISE = DRAG_K * CRUISE * CRUISE;
+const F_SPRINT = DRAG_K * SPRINT * SPRINT;
+const F_VERTICAL = 20;
+const RADIUS = 0.45;
+const BCD_RATE = 0.0025;                                // m³ (à 1 bar) par seconde d'appui
+
+export function createController( { rig, camera, hf, colliders, bounds, assist = true, xr } ) {
+
+	const diver = createDiver();
+	const vel = new THREE.Vector3();
+	const force = new THREE.Vector3();
+	const fwd = new THREE.Vector3();
+	const right = new THREE.Vector3();
+	const tmp = new THREE.Vector3();
+	const head = new THREE.Vector3();
+	const nrm = [ 0, 0, 0 ];
+	const state = {
+		yaw: 0, pitch: 0, depth: 0, speed: 0, buoyancy: 0, lung: 0, effort: 0,
+		vel, diver, assist, comfortScale: 1
+	};
+	const mass = totalMass( diver ) + 30; // + masse d'eau entraînée
+
+	function trim() {
+
+		diver.bcdGas = neutralBcdGas( diver, Math.max( 0.5, - rig.position.y ) );
+
+	}
+
+	function resolveTerrain() {
+
+		const p = rig.position;
+		const h = hf.height( p.x, p.z );
+		hf.normal( p.x, p.z, nrm );
+		// Distance signée approchée au plan tangent du relief.
+		const dist = ( p.y - h ) * nrm[ 1 ];
+		if ( dist < RADIUS ) {
+
+			const push = RADIUS - dist;
+			p.x += nrm[ 0 ] * push; p.y += nrm[ 1 ] * push; p.z += nrm[ 2 ] * push;
+			const vn = vel.x * nrm[ 0 ] + vel.y * nrm[ 1 ] + vel.z * nrm[ 2 ];
+			if ( vn < 0 ) { vel.x -= vn * nrm[ 0 ]; vel.y -= vn * nrm[ 1 ]; vel.z -= vn * nrm[ 2 ]; }
+
+		}
+
+	}
+
+	function resolveColliders() {
+
+		if ( ! colliders ) return;
+		const p = rig.position;
+		const { data, grid, cell } = colliders;
+		const list = grid.get( Math.floor( p.x / cell ) * 10007 + Math.floor( p.z / cell ) );
+		if ( ! list ) return;
+		for ( let k = 0; k < list.length; k ++ ) {
+
+			const i = list[ k ];
+			const dx = p.x - data[ i ], dy = p.y - data[ i + 1 ], dz = p.z - data[ i + 2 ];
+			const min = RADIUS * 0.8 + data[ i + 3 ];
+			const d2 = dx * dx + dy * dy + dz * dz;
+			if ( d2 < min * min && d2 > 1e-6 ) {
+
+				const d = Math.sqrt( d2 );
+				const nx = dx / d, ny = dy / d, nz = dz / d;
+				const push = min - d;
+				p.x += nx * push; p.y += ny * push; p.z += nz * push;
+				const vn = vel.x * nx + vel.y * ny + vel.z * nz;
+				if ( vn < 0 ) { vel.x -= vn * nx; vel.y -= vn * ny; vel.z -= vn * nz; }
+
+			}
+
+		}
+
+	}
+
+	return {
+		state,
+		trim,
+		setPose( x, y, z, yawDeg, pitchDeg ) {
+
+			rig.position.set( x, y, z );
+			state.yaw = THREE.MathUtils.degToRad( yawDeg );
+			state.pitch = THREE.MathUtils.degToRad( pitchDeg );
+			vel.set( 0, 0, 0 );
+			this.applyLook();
+			trim();
+
+		},
+		applyLook() {
+
+			rig.rotation.set( 0, state.yaw, 0 );
+			if ( ! xr.isPresenting() ) camera.rotation.set( state.pitch, 0, 0, 'YXZ' );
+
+		},
+		update( dt, t, intents, lungPhase ) {
+
+			state.depth = Math.max( 0, - rig.position.y );
+			if ( dt === 0 ) {
+
+				state.buoyancy = netBuoyancyForce( diver, state.depth, lungPhase, 1 );
+				return;
+
+			}
+
+			// Regard (souris, manette) ; en VR le casque pilote la caméra, le jeu ne tourne que le rig.
+			state.yaw += intents.look.dx + intents.snapTurn * Math.PI / 6;
+			if ( ! xr.isPresenting() ) state.pitch = THREE.MathUtils.clamp( state.pitch + intents.look.dy, - 1.5, 1.5 );
+			this.applyLook();
+			rig.updateMatrixWorld( true );
+
+			camera.getWorldDirection( fwd );
+			right.crossVectors( fwd, camera.up ).normalize();
+			// right est calculé dans le repère monde à partir du regard : valable aussi en VR.
+			const p = rig.position;
+			const depth = Math.max( 0, - p.y );
+			state.depth = depth;
+
+			// Poussée des palmes.
+			const fMax = intents.sprint ? F_SPRINT : F_CRUISE;
+			const mx = THREE.MathUtils.clamp( intents.move.x, - 1, 1 ), my = THREE.MathUtils.clamp( intents.move.y, - 1, 1 );
+			force.set( 0, 0, 0 ).addScaledVector( fwd, my * fMax ).addScaledVector( right, mx * fMax * 0.6 );
+			force.y += THREE.MathUtils.clamp( intents.ascend, - 1, 1 ) * F_VERTICAL;
+			const effortRaw = Math.min( 1, Math.hypot( mx, my, intents.ascend ) * ( intents.sprint ? 1 : 0.5 ) );
+			state.effort += ( effortRaw - state.effort ) * Math.min( 1, dt * 0.5 );
+
+			// Gilet : gonfler / purger ; assistance (mode Détente à venir) : stabilise sans intention verticale.
+			if ( intents.bcd !== 0 ) {
+
+				diver.bcdGas = THREE.MathUtils.clamp( diver.bcdGas + intents.bcd * BCD_RATE * dt * pressureBar( depth ), 0, diver.bcdMax * pressureBar( depth ) );
+
+			} else if ( state.assist && intents.ascend === 0 && depth > 1 ) {
+
+				const target = neutralBcdGas( diver, depth );
+				diver.bcdGas += ( target - diver.bcdGas ) * Math.min( 1, dt * 0.6 );
+
+			}
+
+			// Flottabilité (fraction immergée près de la surface : la tête sort de l'eau).
+			const submersion = THREE.MathUtils.clamp( ( 0.15 - p.y ) / 0.5, 0, 1 );
+			const fb = netBuoyancyForce( diver, depth, lungPhase, submersion );
+			state.buoyancy = fb;
+			force.y += fb;
+
+			// Houle (réduite en VR pour le confort) et courant de bord de zone.
+			surgeForce( p.x, p.y, p.z, t, tmp, state.comfortScale );
+			force.add( tmp );
+			const edge = bounds.halfSize;
+			const ex = Math.abs( p.x ) - edge, ez = Math.abs( p.z ) - edge;
+			if ( ex > 0 ) force.x -= Math.sign( p.x ) * ex * 18;
+			if ( ez > 0 ) force.z -= Math.sign( p.z ) * ez * 18;
+
+			// Traînée quadratique.
+			const sp = vel.length();
+			if ( sp > 1e-5 ) force.addScaledVector( vel, - DRAG_K * sp );
+			vel.addScaledVector( force, dt / mass );
+			p.addScaledVector( vel, dt );
+
+			resolveTerrain();
+			resolveColliders();
+			state.speed = vel.length();
+			camera.getWorldPosition( head );
+
+		},
+		headPosition() {
+
+			return head;
+
+		},
+		rightVector() {
+
+			return right;
+
+		}
+	};
+
+}

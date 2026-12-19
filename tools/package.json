@@ -1,0 +1,9 @@
+{
+  "name": "grand-bleu-tools",
+  "private": true,
+  "type": "module",
+  "description": "Outils de développement (captures). Le jeu n'en dépend pas.",
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

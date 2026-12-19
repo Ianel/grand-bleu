@@ -1,0 +1,111 @@
+// Captures de points fixes (outil de développement, jamais requis par le jeu).
+// Usage : node tools/shots.mjs [webgpu|webgl|all] [filtre]
+// Les erreurs de console comptent comme des échecs. Images dans tools/out/<backend>/.
+// Attention : en mode sans écran, le rendu peut être logiciel ; les images/s ne valent rien.
+
+import { chromium } from 'playwright-core';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { serve } from './serve.mjs';
+
+const PORT = 8091;
+const SHOTS = [
+	{ name: 'd03-recif', pos: '0,-3,4', look: '180,-25' },
+	{ name: 'd10-tombant', pos: '0,-10,48', look: '0,-5' },
+	{ name: 'd20-tombant', pos: '0,-20,46', look: '0,0' },
+	{ name: 'd35-tombant', pos: '0,-35,44', look: '0,2' },
+	{ name: 'd20-sans-lampe', pos: '14.5,-19.3,43.6', look: '0,-10' },
+	{ name: 'd20-avec-lampe', pos: '14.5,-19.3,43.6', look: '0,-10', extra: '&lamp=1' },
+	{ name: 'd08-snell', pos: '0,-8,30', look: '0,80' },
+	{ name: 'surface-bateau', pos: '-14,0.6,2', look: '0,2' },
+	{ name: 'd08-banc', pos: '7,-8,25', look: '180,0' }
+];
+
+const which = process.argv[ 2 ] || 'all';
+const filter = process.argv[ 3 ] || '';
+const backends = which === 'all' ? [ 'webgpu', 'webgl' ] : [ which ];
+
+const server = await serve( PORT );
+const browser = await chromium.launch( {
+	executablePath: '/usr/bin/google-chrome',
+	headless: true,
+	args: [ '--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=vulkan', '--ignore-gpu-blocklist' ]
+} );
+
+let failures = 0;
+for ( const backend of backends ) {
+
+	await mkdir( new URL( `./out/${backend}/`, import.meta.url ), { recursive: true } );
+	for ( const shot of SHOTS.filter( ( s ) => s.name.includes( filter ) ) ) {
+
+		const page = await browser.newPage( { viewport: { width: 1280, height: 720 } } );
+		const errors = [];
+		const logs = [];
+		page.on( 'console', ( m ) => {
+
+			if ( m.type() === 'error' ) { if ( ! /status of 404/.test( m.text() ) ) errors.push( m.text() ); }
+			else if ( m.type() === 'warning' ) logs.push( 'warn: ' + m.text() );
+			else logs.push( m.text() );
+
+		} );
+		page.on( 'pageerror', ( e ) => errors.push( e.message ) );
+		page.on( 'response', ( r ) => { if ( r.status() >= 400 && ! r.url().endsWith( 'favicon.ico' ) ) errors.push( `HTTP ${r.status()} ${r.url()}` ); } );
+		const url = `http://127.0.0.1:${PORT}/?autostart=1&freeze=1&debug=1&quality=medium&pos=${shot.pos}&look=${shot.look}` +
+			( backend === 'webgl' ? '&backend=webgl' : '' ) + ( shot.extra || '' );
+		try {
+
+			await page.goto( url );
+			await page.waitForFunction( () => window.__ready === true, null, { timeout: 60000 } );
+			await page.waitForTimeout( 1500 );
+			const stats = await page.evaluate( () => window.__debugStats );
+			const file = new URL( `./out/${backend}/${shot.name}.png`, import.meta.url );
+			await page.screenshot( { path: fileURLToPath( file ) } );
+			console.log( `${backend} ${shot.name} : ${stats ? `${stats.drawCalls} draw calls, ${Math.round( stats.triangles / 1000 )} k triangles, backend ${stats.backend}` : 'pas de stats'}` );
+
+		} catch ( e ) {
+
+			const status = await page.evaluate( () => document.getElementById( 'status' )?.textContent ).catch( () => '' );
+			errors.push( 'Échec : ' + e.message.split( '\n' )[ 0 ] + ' — statut : ' + status );
+
+		}
+
+		for ( const l of logs ) if ( /backend|Mesure|THREE|warn/.test( l ) ) console.log( '   ' + l.slice( 0, 300 ) );
+		if ( errors.length ) {
+
+			failures += errors.length;
+			for ( const e of errors ) console.log( `   ERREUR : ${e.slice( 0, 500 )}` );
+
+		}
+
+		await page.close();
+
+	}
+
+}
+
+// Informations sur l'adaptateur (pour savoir si le rendu sans écran est matériel ou logiciel).
+const page = await browser.newPage();
+await page.goto( `http://127.0.0.1:${PORT}/tools/blank.html` ).catch( () => {} );
+const adapter = await page.evaluate( async () => {
+
+	const gl = document.createElement( 'canvas' ).getContext( 'webgl2' );
+	const ext = gl && gl.getExtension( 'WEBGL_debug_renderer_info' );
+	const glName = ext ? gl.getParameter( ext.UNMASKED_RENDERER_WEBGL ) : 'inconnu';
+	let gpu = 'pas de WebGPU';
+	if ( navigator.gpu ) {
+
+		const a = await navigator.gpu.requestAdapter();
+		gpu = a ? `${a.info.vendor} ${a.info.architecture} ${a.info.description || ''}`.trim() : 'aucun adaptateur';
+
+	}
+
+	return `WebGL : ${glName} | WebGPU : ${gpu}`;
+
+} ).catch( ( e ) => e.message );
+console.log( 'Rendu du navigateur sans écran —', adapter );
+await writeFile( new URL( './out/adapter.txt', import.meta.url ), String( adapter ) );
+
+await browser.close();
+server.close();
+console.log( failures ? `${failures} erreur(s) de console.` : 'Aucune erreur de console.' );
+process.exit( failures ? 1 : 0 );
