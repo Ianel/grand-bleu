@@ -37,13 +37,13 @@ src/player/           controller (nage), buoyancy (forces), breathing, bubbles
 src/ui/               menus, style.css
 src/ocean/            absorption (JS pur), waterMedium (TSL), lighting, surface, caustics,
                       lightShafts, particles, currents (houle)
-src/world/            noise, terrain, coralGeometry, scatter, boat
+src/world/            noise, terrain, coralGeometry, floraGeometry, scatter, boat
 src/fauna/            boidsCore (JS pur), boids.worker.js, fishGeometry, schools
 src/worlds/           great-barrier-reef.js (config)
 src/audio/            audioEngine, ambience, breathing
 src/xr/               session (bouton VR + repli WebGL), controllers
 tests/                tests `node --test` (logique pure)
-tools/                serve.mjs, shots.mjs (Playwright, dev seulement)
+tools/                serve.mjs, shots.mjs, bench.mjs, controls.mjs (Playwright, dev seulement)
 docs/                 SPEC.md, PROGRESS.md, ASSETS.md
 ```
 
@@ -54,6 +54,7 @@ python3 -m http.server 8080          # ou : node tools/serve.mjs
 node --test "tests/*.test.js"                  # tests unitaires
 node tools/shots.mjs [webgpu|webgl|all] [filtre]   # captures, lance son propre serveur
 node tools/bench.mjs 1920 1080                      # mesures (après cd tools && npm install)
+node tools/controls.mjs [webgpu|webgl|all]          # vérifie chaque commande dans le vrai jeu
 ```
 
 URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=x,y,z`,

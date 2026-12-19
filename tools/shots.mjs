@@ -18,7 +18,9 @@ const SHOTS = [
 	{ name: 'd20-avec-lampe', pos: '14.5,-19.3,43.6', look: '0,-10', extra: '&lamp=1' },
 	{ name: 'd08-snell', pos: '0,-8,30', look: '0,80' },
 	{ name: 'surface-bateau', pos: '-14,0.6,2', look: '0,2' },
-	{ name: 'd08-banc', pos: '7,-8,25', look: '180,0' }
+	{ name: 'd08-banc', pos: '7,-8,25', look: '180,0' },
+	{ name: 'd05-depart', pos: '-8,-5,16', look: '180,-10' },
+	{ name: 'd06-depart-bas', pos: '-8,-6,14', look: '90,-30' },
 ];
 
 const which = process.argv[ 2 ] || 'all';
@@ -55,7 +57,9 @@ for ( const backend of backends ) {
 		try {
 
 			await page.goto( url );
-			await page.waitForFunction( () => window.__ready === true, null, { timeout: 60000 } );
+			// S'arrête aussitôt si le jeu affiche une erreur de démarrage (au lieu d'attendre 60 s).
+			await page.waitForFunction( () => window.__ready === true || /Erreur/.test( document.getElementById( 'status' )?.textContent || '' ), null, { timeout: 60000 } );
+			if ( ! await page.evaluate( () => window.__ready === true ) ) throw new Error( 'le jeu n\'a pas démarré' );
 			await page.waitForTimeout( 1500 );
 			const stats = await page.evaluate( () => window.__debugStats );
 			const file = new URL( `./out/${backend}/${shot.name}.png`, import.meta.url );

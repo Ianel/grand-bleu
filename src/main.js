@@ -28,6 +28,7 @@ import { createAmbience } from './audio/ambience.js';
 import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
 import { createMenus } from './ui/menus.js';
+import { createToast } from './ui/toast.js';
 
 const WORLDS = [ 'great-barrier-reef' ];
 const params = readParams();
@@ -106,7 +107,9 @@ async function main() {
 	scene.add( bubbles.mesh );
 	const boat = createBoat( world, world.water.waveHeight );
 	scene.add( boat.group, boat.coast );
-	const schools = createSchools( world, hf, { fishScale: Q.fish, freeze: params.freeze, worldModuleUrl: worldUrl } );
+	const schools = createSchools( world, hf, { fishScale: Q.fish, freeze: params.freeze, worldModuleUrl: worldUrl, anchors: corals.anchors,
+		player: { x: playerRig.position.x, y: playerRig.position.y, z: playerRig.position.z,
+			fx: - Math.sin( playerRig.rotation.y ), fz: - Math.cos( playerRig.rotation.y ), speed: 0, lamp: 0 } } );
 	scene.add( schools.group );
 	lighting.setLamp( params.lamp || params.time === 'night' );
 
@@ -152,17 +155,39 @@ async function main() {
 		buoyancy: controller.state.buoyancy.toFixed( 1 ), bcd: ( controller.state.diver.bcdGas * 1000 ).toFixed( 1 )
 	} ) ) : null;
 
-	const playerInfo = { x: 0, y: 0, z: 0, speed: 0, lamp: 0 };
+	const toast = createToast();
+	let lastBcd = 0;
+	const LATER = { interact: 'Interagir', photo: 'Appareil photo', scooter: 'Scooter', computer: 'Ordinateur de plongée', logbook: 'Carnet' };
+	// Retour visuel des commandes (et annonce de celles prévues en phase 3).
+	function feedback( intents ) {
+
+		if ( intents.bcd !== lastBcd && intents.bcd !== 0 ) toast( intents.bcd > 0 ? 'Gilet : gonflage' : 'Gilet : purge' );
+		lastBcd = intents.bcd;
+		for ( const k in LATER ) if ( intents.pressed[ k ] ) toast( `${LATER[ k ]} : prévu en phase 3` );
+
+	}
+
+	const playerInfo = { x: 0, y: 0, z: 0, fx: 0, fz: - 1, speed: 0, lamp: 0 };
+	const camDir = new THREE.Vector3();
 	let audioTimer = 0;
 	loop.add( { update( dt, t ) {
 
 		const intents = input.poll();
 		if ( input.xrActive ) xrControllers.update();
-		if ( intents.pressed.lamp ) lighting.toggleLamp();
+		if ( intents.pressed.lamp ) {
 
+			lighting.toggleLamp();
+			toast( lighting.state.lampOn ? 'Lampe allumée' : 'Lampe éteinte' );
+
+		}
+
+		feedback( intents );
+
+		// Accueil et pause : le plongeur est figé (le monde continue de vivre derrière le menu).
+		const pdt = input.enabled || input.xrActive ? dt : 0;
 		breathing.effort = controller.state.effort;
-		if ( dt > 0 ) updateBreathing( breathing, dt );
-		controller.update( dt, t, intents, breathing.lung );
+		if ( pdt > 0 ) updateBreathing( breathing, pdt );
+		controller.update( pdt, t, intents, breathing.lung );
 		input.consume();
 
 		camera.getWorldPosition( camPos );
@@ -173,6 +198,9 @@ async function main() {
 		boat.update( t, camPos.y );
 		bubbles.update( dt, controller.headPosition(), controller.rightVector() );
 		playerInfo.x = camPos.x; playerInfo.y = camPos.y; playerInfo.z = camPos.z;
+		camera.getWorldDirection( camDir );
+		const hl = Math.hypot( camDir.x, camDir.z ) || 1;
+		playerInfo.fx = camDir.x / hl; playerInfo.fz = camDir.z / hl;
 		playerInfo.speed = controller.state.speed; playerInfo.lamp = lighting.state.lampOn ? 1 : 0;
 		schools.update( dt, playerInfo );
 
@@ -230,7 +258,7 @@ async function main() {
 	menus.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ qualityKey ]}, ${corals.total} coraux` );
 	menus.ready();
 	if ( params.autostart ) { menus.hide(); input.enabled = true; }
-	if ( params.debug ) window.__game = { engine, scene, corals, controller, hf, THREE };
+	if ( params.debug ) window.__game = { engine, scene, corals, controller, hf, THREE, lighting, input, schools };
 	window.__ready = true; // lu par tools/shots.mjs
 
 }

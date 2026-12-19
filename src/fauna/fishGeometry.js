@@ -1,10 +1,11 @@
 // Corps de poisson profilé procédural (longueur 1, museau vers +z), nageoires comprises.
-// Couleurs par sommet : dos, flancs, ventre (adaptées à chaque espèce par la configuration).
+// Couleurs par sommet : dos, flancs, ventre, et bandes transversales facultatives
+// (bars : [[début, fin], …] le long du corps, 0 = museau, 1 = queue ; couleur barColor).
 
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export function fishGeometry( { back, body, belly }, { height = 0.26, width = 0.12, rings = 10, radial = 8 } = {} ) {
+export function fishGeometry( { back, body, belly, bars = null, barColor = [ 0.95, 0.95, 0.92 ], fins = null }, { height = 0.26, width = 0.12, rings = 10, radial = 8, tail: tailScale = 1, dorsal: dorsalScale = 1 } = {} ) {
 
 	const pos = [], col = [], idx = [];
 	// Profil : hauteur et largeur le long du corps (z de +0.5 museau à -0.5 pédoncule).
@@ -27,6 +28,7 @@ export function fishGeometry( { back, body, belly }, { height = 0.26, width = 0.
 			if ( t > 0.55 && u > 0.35 ) c = back;
 			else if ( t < - 0.35 ) c = belly;
 			else c = body;
+			if ( bars ) for ( const [ b0, b1 ] of bars ) if ( u >= b0 && u <= b1 ) c = barColor;
 			col.push( c[ 0 ], c[ 1 ], c[ 2 ] );
 
 		}
@@ -51,17 +53,17 @@ export function fishGeometry( { back, body, belly }, { height = 0.26, width = 0.
 	const tail = new THREE.BufferGeometry();
 	const tz = - 0.32;
 	tail.setAttribute( 'position', new THREE.Float32BufferAttribute( [
-		0, 0, tz, 0, 0.16, - 0.56, 0, 0.02, - 0.44,
-		0, 0, tz, 0, - 0.02, - 0.44, 0, - 0.16, - 0.56
+		0, 0, tz, 0, 0.16 * tailScale, - 0.32 - 0.24 * tailScale, 0, 0.02, - 0.44,
+		0, 0, tz, 0, - 0.02, - 0.44, 0, - 0.16 * tailScale, - 0.32 - 0.24 * tailScale
 	], 3 ) );
-	const tc = back;
+	const tc = fins || back;
 	tail.setAttribute( 'color', new THREE.Float32BufferAttribute( Array( 6 ).fill( tc ).flat(), 3 ) );
 	tail.setAttribute( 'normal', new THREE.Float32BufferAttribute( Array( 6 ).fill( [ 1, 0, 0 ] ).flat(), 3 ) );
 	const dorsal = new THREE.BufferGeometry();
 	dorsal.setAttribute( 'position', new THREE.Float32BufferAttribute( [
-		0, height * 0.45, 0.15, 0, height * 0.62, 0.0, 0, height * 0.38, - 0.18
+		0, height * 0.45, 0.15, 0, height * 0.45 + 0.17 * height * dorsalScale + 0.04 * ( dorsalScale - 1 ), 0.0, 0, height * 0.38, - 0.18
 	], 3 ) );
-	dorsal.setAttribute( 'color', new THREE.Float32BufferAttribute( Array( 3 ).fill( body ).flat(), 3 ) );
+	dorsal.setAttribute( 'color', new THREE.Float32BufferAttribute( Array( 3 ).fill( fins || body ).flat(), 3 ) );
 	dorsal.setAttribute( 'normal', new THREE.Float32BufferAttribute( Array( 3 ).fill( [ 1, 0, 0 ] ).flat(), 3 ) );
 
 	return mergeGeometries( [ bodyGeo.toNonIndexed(), tail, dorsal ] );

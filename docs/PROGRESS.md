@@ -7,7 +7,23 @@
   vérifié par `tools/shots.mjs`. Ses mesures sont indicatives, pas équivalentes à un navigateur à l'écran.
 - Node 24, Chrome 159, `tools/node_modules/playwright-core` (outil de dev seulement).
 
-## Phase 1 — prototype « on se sent sous l'eau » : terminée, en attente de validation
+## Phase 1 — prototype « on se sent sous l'eau » : retouches faites, en attente de validation
+
+### Retouches demandées (plus de faune et de flore, joueur au milieu ; commandes fiables)
+
+- Flore : coraux cuir, coraux mous arborescents (paroi), anémones, bénitiers, herbiers sur le sable
+  (`src/world/floraGeometry.js`) ; « jardin » plus dense devant le départ (`scatter.garden`).
+- Faune : 10 bancs, 9 espèces de la Grande Barrière (fusiliers ×2, Pterocaesio tile, demoiselles
+  bleu-vert, barbiers, poissons-clowns de la Barrière dans les anémones, poissons-papillons par paires,
+  perroquets, nasons, 2 requins gris de récif). Comportement par espèce (`behavior`), abris
+  (`homesFrom` : colonies de flore), errance des solitaires, **banc compagnon** (`escort`) qui se tient
+  devant le plongeur entre 2 et 20 m. Peur réduite : on nage au milieu des bancs.
+- Commandes : regard au glisser si le pointeur n'est pas capturé ; Échap libère le pointeur et met en
+  pause dans tous les cas ; plongeur figé en pause et sur l'accueil ; messages de retour (lampe, gilet,
+  commandes de phase 3). Nage par vitesse cible (réponse ≈ 0,5 s, glisse ≈ 2,5 s) : avant, inverser
+  la marche prenait plus de 2 s.
+- `tools/controls.mjs` : 28 vérifications (toutes les touches, souris, pause, reprise) sur WebGPU et
+  WebGL 2 : toutes passent. Manette et VR non testées (pas de matériel).
 
 ### Critères
 
@@ -29,6 +45,16 @@
 | WebGL 2 1280×720 | 60 | 56-60 | 49-56 |
 
 Draw calls 53-83, triangles 280-530 k. En jeu, l'échelle dynamique (0,5-1) vise 60 img/s.
+
+Après les retouches (plus de flore et de faune), même protocole en 1920×1080 :
+
+| | Basse | Moyenne | Haute |
+|---|---|---|---|
+| WebGPU 1920×1080 | 35-39 img/s | 30-33 | 29-30 |
+| WebGL 2 1920×1080 | 29-31 | 24-27 | 21-25 |
+
+Draw calls 91-135, triangles 460-870 k : environ 15 % plus lent qu'avant les ajouts.
+Le relief, les coraux branchus (~230 k triangles visibles au départ) et les gorgones dominent.
 Optimisation décisive : le relief évaluait 7 bruits de Perlin par pixel (~40 ms/image en 1080p) ;
 remplacés par une texture de bruit (`src/world/noiseTexture.js`).
 
@@ -61,6 +87,7 @@ remplacés par une texture de bruit (`src/world/noiseTexture.js`).
 - Socle : git, CLAUDE.md, docs, Three.js r187 copié dans `vendor/three/`.
 - Logique pure + 16 tests (`node --test "tests/*.test.js"`).
 - Phase 1 : moteur, eau, récif procédural, banc, plongeur, son, VR minimale, outils de capture et de mesure.
+- Retouches phase 1 : flore et faune enrichies, commandes fiabilisées, `tools/controls.mjs`.
 
 ## Prochaine étape
 

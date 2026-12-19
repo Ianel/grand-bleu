@@ -5,7 +5,8 @@ import { createRng } from '../core/rng.js';
 
 /**
  * Crée l'état d'un banc.
- * @param {object} cfg - { count, anchor:[x,y,z], radius, depth:[min,max], length, seed }
+ * @param {object} cfg - { count, anchor:[x,y,z], radius, depth:[min,max], length, seed,
+ *   behavior?: surcharge de P, homes?: [x,y,z,…] abris (poissons territoriaux), aboveFloor?: m }
  * @param {(x:number,z:number)=>number} heightAt - altitude du fond
  */
 export function createSchool( cfg, heightAt ) {
@@ -14,29 +15,38 @@ export function createSchool( cfg, heightAt ) {
 	const rng = createRng( cfg.seed || 1 );
 	const pos = new Float32Array( n * 3 );
 	const vel = new Float32Array( n * 3 );
-	const [ ax, ay, az ] = cfg.anchor;
+	const P = Object.assign( {}, DEFAULTS, cfg.behavior );
+	const homes = cfg.homes && cfg.homes.length >= 3 ? Float32Array.from( cfg.homes ) : null;
+	const nh = homes ? homes.length / 3 : 0;
+	const spread = homes ? Math.min( 1, cfg.radius ) : 3;
 	for ( let i = 0; i < n; i ++ ) {
 
-		// Départ groupé autour de l'ancre, dans une boule de 3 m.
-		pos[ i * 3 ] = ax + ( rng() - 0.5 ) * 6;
-		pos[ i * 3 + 1 ] = ay + ( rng() - 0.5 ) * 3;
-		pos[ i * 3 + 2 ] = az + ( rng() - 0.5 ) * 6;
+		// Départ groupé autour de l'ancre (ou de l'abri de chaque poisson).
+		const h = homes ? ( i % nh ) * 3 : - 1;
+		const ax = homes ? homes[ h ] : cfg.anchor[ 0 ];
+		const az = homes ? homes[ h + 2 ] : cfg.anchor[ 2 ];
+		const ay = homes ? homes[ h + 1 ] : cfg.aboveFloor ? heightAt( ax, az ) + cfg.aboveFloor : cfg.anchor[ 1 ];
+		pos[ i * 3 ] = ax + ( rng() - 0.5 ) * spread * 2;
+		pos[ i * 3 + 1 ] = ay + ( rng() - 0.5 ) * spread;
+		pos[ i * 3 + 2 ] = az + ( rng() - 0.5 ) * spread * 2;
 		vel[ i * 3 ] = 0.4 + rng() * 0.1;
 		vel[ i * 3 + 1 ] = 0;
 		vel[ i * 3 + 2 ] = ( rng() - 0.5 ) * 0.1;
 
 	}
 
-	const cell = 1.5;
+	const cell = Math.max( 0.5, P.perception );
 	return {
-		n, pos, vel, cfg, heightAt, rng,
+		n, pos, vel, cfg, heightAt, rng, P, homes, nh,
+		// Ancre du banc ; pour les poissons territoriaux, leur premier abri (non utilisée ensuite).
+		anchor: cfg.anchor || ( homes ? [ homes[ 0 ], homes[ 1 ], homes[ 2 ] ] : [ 0, - 5, 0 ] ),
 		cell,
 		gridSize: 64,
 		heads: new Int32Array( 64 * 64 * 4 ).fill( - 1 ),
 		next: new Int32Array( n ),
 		wander: [ 0, 0, 0 ],
 		time: 0,
-		player: { x: 0, y: 0, z: 0, speed: 0, lamp: 0 }
+		player: { x: 0, y: 0, z: 0, fx: 0, fz: - 1, speed: 0, lamp: 0 }
 	};
 
 }
@@ -52,16 +62,20 @@ function cellIndex( s, x, y, z ) {
 
 }
 
-const P = {
+// Comportement par défaut (banc pélagique) ; chaque espèce peut le surcharger (cfg.behavior).
+// fear : rayon de fuite = fear[0] + vitesse du plongeur × fear[1] + lampe × fear[2] (m).
+// wander : errance individuelle (solitaires) ; floor : distance minimale au fond (m).
+export const DEFAULTS = {
 	perception: 1.5, separation: 0.45,
-	wSep: 2.2, wAli: 1.0, wCoh: 0.6, wHome: 0.25, wFlee: 6.0,
-	cruise: 0.45, maxSpeed: 1.8, minSpeed: 0.2, maxAccel: 2.5
+	wSep: 2.2, wAli: 1.0, wCoh: 0.6, wHome: 0.25, wFlee: 6.0, wWander: 0,
+	cruise: 0.45, maxSpeed: 1.8, minSpeed: 0.2, maxAccel: 2.5,
+	fear: [ 1.2, 1.6, 0.8 ], floor: 1.5, drift: 0.6
 };
 
 /** Avance la simulation de dt secondes. */
 export function stepSchool( s, dt ) {
 
-	const { n, pos, vel, cfg, player } = s;
+	const { n, pos, vel, cfg, player, P, homes, nh } = s;
 	s.time += dt;
 
 	// Remplissage de la grille.
@@ -76,12 +90,25 @@ export function stepSchool( s, dt ) {
 
 	// L'ancre dérive lentement : le banc patrouille au lieu de tourner en rond.
 	const t = s.time * 0.05;
-	const hx = cfg.anchor[ 0 ] + Math.sin( t * 1.3 ) * cfg.radius * 0.6;
-	const hz = cfg.anchor[ 2 ] + Math.sin( t * 0.9 + 1 ) * cfg.radius * 0.6;
-	const hy = cfg.anchor[ 1 ] + Math.sin( t * 0.7 ) * 2;
+	const anchor = s.anchor;
+	let hx = anchor[ 0 ] + Math.sin( t * 1.3 ) * cfg.radius * P.drift;
+	let hz = anchor[ 2 ] + Math.sin( t * 0.9 + 1 ) * cfg.radius * P.drift;
+	let hy = cfg.aboveFloor ? s.heightAt( hx, hz ) + cfg.aboveFloor : anchor[ 1 ] + Math.sin( t * 0.7 ) * 2;
+
+	// Banc compagnon : sa zone de vie suit le plongeur (tant qu'il est dans la plage de profondeur),
+	// décalée et tournante, pour qu'il nage au milieu des poissons sans qu'ils le collent.
+	if ( cfg.escort && - player.y > cfg.depth[ 0 ] - 1 && - player.y < cfg.depth[ 1 ] + 2 ) {
+
+		// Devant le plongeur (fx, fz : direction du regard), en balançant de part et d'autre.
+		const side = Math.sin( s.time * 0.09 ) * cfg.escort * 0.7;
+		hx = player.x + player.fx * cfg.escort - player.fz * side;
+		hz = player.z + player.fz * cfg.escort + player.fx * side;
+		hy = player.y + Math.sin( s.time * 0.13 ) * 1.2;
+
+	}
 
 	// Peur : plus le joueur va vite (ou éclaire), plus la distance de fuite grandit.
-	const fearRadius = 2 + player.speed * 4 + player.lamp * 1.5;
+	const fearRadius = P.fear[ 0 ] + player.speed * P.fear[ 1 ] + player.lamp * P.fear[ 2 ];
 	const p2 = P.perception * P.perception;
 	const s2 = P.separation * P.separation;
 
@@ -133,14 +160,33 @@ export function stepSchool( s, dt ) {
 
 		}
 
-		// Retour vers la zone de vie.
+		// Retour vers la zone de vie (ou l'abri propre à chaque poisson, qui y tourne doucement).
+		if ( homes ) {
+
+			const h = ( i % nh ) * 3;
+			const a = s.time * 0.4 + i * 2.4;
+			hx = homes[ h ] + Math.cos( a ) * cfg.radius * 0.5;
+			hy = homes[ h + 1 ] + Math.sin( a * 0.7 ) * cfg.radius * 0.25;
+			hz = homes[ h + 2 ] + Math.sin( a ) * cfg.radius * 0.5;
+
+		}
+
+		if ( P.wWander > 0 ) {
+
+			// Errance : un cap propre à chaque poisson, qui tourne lentement.
+			const a = Math.sin( s.time * 0.05 + i * 1.7 ) * 3 + i;
+			fx += Math.cos( a ) * P.wWander;
+			fz += Math.sin( a ) * P.wWander;
+
+		}
+
 		fx += ( hx - x ) / cfg.radius * P.wHome;
 		fy += ( hy - y ) / cfg.radius * P.wHome * 2;
 		fz += ( hz - z ) / cfg.radius * P.wHome;
 
 		// Fond et surface.
 		const floor = s.heightAt( x, z );
-		if ( y < floor + 1.5 ) fy += ( floor + 1.5 - y ) * 3;
+		if ( y < floor + P.floor ) fy += ( floor + P.floor - y ) * 3;
 		if ( y > - cfg.depth[ 0 ] ) fy -= ( y + cfg.depth[ 0 ] ) * 2;
 		if ( y < - cfg.depth[ 1 ] ) fy += ( - cfg.depth[ 1 ] - y ) * 0.8;
 

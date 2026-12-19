@@ -1,0 +1,170 @@
+// Vérification des commandes dans le vrai jeu (outil de développement, jamais requis par le jeu).
+// Usage : node tools/controls.mjs [webgpu|webgl|all]
+// Lance le jeu sans saut d'accueil, clique sur « Plonger », puis presse chaque touche et mesure
+// l'effet sur l'état du joueur (window.__game, exposé avec ?debug=1).
+
+import { chromium } from 'playwright-core';
+import { serve } from './serve.mjs';
+
+const PORT = 8092;
+const which = process.argv[ 2 ] || 'all';
+const backends = which === 'all' ? [ 'webgpu', 'webgl' ] : [ which ];
+
+const server = await serve( PORT );
+const browser = await chromium.launch( {
+	executablePath: '/usr/bin/google-chrome',
+	headless: true,
+	args: [ '--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=vulkan', '--ignore-gpu-blocklist' ]
+} );
+
+let failures = 0;
+
+for ( const backend of backends ) {
+
+	console.log( `\n— ${backend} —` );
+	const page = await browser.newPage( { viewport: { width: 1280, height: 720 } } );
+	const errors = [];
+	page.on( 'console', ( m ) => { if ( m.type() === 'error' ) errors.push( m.text() ); } );
+	page.on( 'pageerror', ( e ) => errors.push( e.message ) );
+	await page.goto( `http://127.0.0.1:${PORT}/?debug=1&quality=low&pos=-8,-6,16&look=180,0` + ( backend === 'webgl' ? '&backend=webgl' : '' ) );
+	await page.waitForFunction( () => window.__ready === true || /Erreur/.test( document.getElementById( 'status' )?.textContent || '' ), null, { timeout: 90000 } );
+
+	const state = () => page.evaluate( () => {
+
+		const g = window.__game;
+		const p = g.engine.playerRig.position;
+		return {
+			x: p.x, y: p.y, z: p.z,
+			yaw: g.controller.state.yaw, pitch: g.controller.state.pitch,
+			speed: g.controller.state.speed, bcd: g.controller.state.diver.bcdGas,
+			lamp: g.lighting.state.lampOn, enabled: g.input.enabled,
+			overlay: ! document.getElementById( 'overlay' ).classList.contains( 'hidden' ),
+			toast: document.getElementById( 'toast' )?.textContent || '',
+			locked: document.pointerLockElement !== null
+		};
+
+	} );
+	const check = ( name, ok, detail = '' ) => {
+
+		console.log( `${ok ? 'OK   ' : 'ÉCHEC'} ${name}${detail ? ' — ' + detail : ''}` );
+		if ( ! ok ) failures ++;
+
+	};
+	const hold = async ( keys, ms ) => {
+
+		for ( const k of keys ) await page.keyboard.down( k );
+		await page.waitForTimeout( ms );
+		for ( const k of keys.slice().reverse() ) await page.keyboard.up( k );
+		await page.waitForTimeout( 150 );
+
+	};
+	const moved = ( a, b ) => Math.hypot( b.x - a.x, b.z - a.z );
+	// Direction du regard (horizontale) depuis le cap : yaw 0 regarde vers -z.
+	const along = ( a, b ) => ( b.x - a.x ) * - Math.sin( a.yaw ) + ( b.z - a.z ) * - Math.cos( a.yaw );
+	const side = ( a, b ) => ( b.x - a.x ) * Math.cos( a.yaw ) + ( b.z - a.z ) * - Math.sin( a.yaw );
+
+	let s0 = await state();
+	check( 'écran d\'accueil affiché, commandes inactives', s0.overlay && ! s0.enabled );
+	await hold( [ 'KeyW' ], 600 );
+	let s1 = await state();
+	check( 'Z/W sans effet avant « Plonger »', moved( s0, s1 ) < 0.05, `${moved( s0, s1 ).toFixed( 2 )} m` );
+
+	await page.click( '#start' );
+	await page.waitForTimeout( 500 );
+	s0 = await state();
+	check( 'clic sur « Plonger » : jeu actif', ! s0.overlay && s0.enabled, s0.locked ? 'pointeur capturé' : 'pointeur non capturé (regard au glisser)' );
+
+	const move = async ( name, keys, fn, min ) => {
+
+		await page.waitForTimeout( 2500 ); // laisse le plongeur s'arrêter : mesures comparables
+		const a = await state();
+		await hold( keys, 1500 );
+		const b = await state();
+		const d = fn( a, b );
+		check( name, d > min, `${d.toFixed( 2 )} m` );
+		return b;
+
+	};
+	await move( 'Z / W : avancer', [ 'KeyW' ], along, 0.4 );
+	await move( 'S : reculer', [ 'KeyS' ], ( a, b ) => - along( a, b ), 0.3 );
+	await move( 'Q / A : gauche', [ 'KeyA' ], ( a, b ) => - side( a, b ), 0.3 );
+	await move( 'D : droite', [ 'KeyD' ], side, 0.3 );
+	await move( 'Flèche haut : avancer', [ 'ArrowUp' ], along, 0.4 );
+	await move( 'Flèche bas : reculer', [ 'ArrowDown' ], ( a, b ) => - along( a, b ), 0.3 );
+	await move( 'Flèche gauche', [ 'ArrowLeft' ], ( a, b ) => - side( a, b ), 0.3 );
+	await move( 'Flèche droite', [ 'ArrowRight' ], side, 0.3 );
+	await move( 'Espace : monter', [ 'Space' ], ( a, b ) => b.y - a.y, 0.2 );
+	await move( 'C : descendre', [ 'KeyC' ], ( a, b ) => a.y - b.y, 0.2 );
+
+	await page.waitForTimeout( 1500 );
+	const a = await state();
+	await hold( [ 'KeyW' ], 2000 );
+	const walk = along( a, await state() );
+	await page.waitForTimeout( 1500 );
+	const b = await state();
+	await hold( [ 'ShiftLeft', 'KeyW' ], 2000 );
+	const run = along( b, await state() );
+	check( 'Maj : sprint plus rapide', run > walk * 1.15, `${walk.toFixed( 2 )} m → ${run.toFixed( 2 )} m en 2 s` );
+
+	let c = await state();
+	await hold( [ 'KeyE' ], 800 );
+	let d = await state();
+	check( 'E : gonfler le gilet', d.bcd > c.bcd, `${( c.bcd * 1000 ).toFixed( 2 )} → ${( d.bcd * 1000 ).toFixed( 2 )} L` );
+	check( 'E : message', /gonflage/.test( d.toast ), d.toast );
+	await hold( [ 'KeyQ' ], 800 );
+	c = await state();
+	check( 'A (AZERTY) / Q : purger le gilet', c.bcd < d.bcd, `${( d.bcd * 1000 ).toFixed( 2 )} → ${( c.bcd * 1000 ).toFixed( 2 )} L` );
+
+	c = await state();
+	await page.keyboard.press( 'KeyF' );
+	await page.waitForTimeout( 200 );
+	d = await state();
+	check( 'F : allumer la lampe', d.lamp !== c.lamp && /Lampe allumée/.test( d.toast ), d.toast );
+	await page.keyboard.press( 'KeyF' );
+	await page.waitForTimeout( 200 );
+	d = await state();
+	check( 'F : éteindre la lampe', d.lamp === c.lamp && /éteinte/.test( d.toast ), d.toast );
+
+	for ( const [ key, word ] of [ [ 'KeyR', 'Scooter' ], [ 'Tab', 'Ordinateur' ], [ 'KeyL', 'Carnet' ] ] ) {
+
+		await page.keyboard.press( key );
+		await page.waitForTimeout( 200 );
+		d = await state();
+		check( `${key} : message « ${word} »`, d.toast.includes( word ), d.toast );
+
+	}
+
+	// Regard : glisser avec le bouton gauche (ou mouvement si le pointeur est capturé).
+	c = await state();
+	await page.mouse.move( 640, 360 );
+	await page.mouse.down();
+	for ( let i = 1; i <= 10; i ++ ) await page.mouse.move( 640 + i * 20, 360 + i * 8 );
+	await page.mouse.up();
+	await page.waitForTimeout( 200 );
+	d = await state();
+	check( 'souris : tourner la tête', Math.abs( d.yaw - c.yaw ) > 0.1 && Math.abs( d.pitch - c.pitch ) > 0.05,
+		`cap ${( ( d.yaw - c.yaw ) * 57.3 ).toFixed( 0 )}°, tangage ${( ( d.pitch - c.pitch ) * 57.3 ).toFixed( 0 )}°` );
+
+	await page.keyboard.press( 'Escape' );
+	await page.waitForTimeout( 300 );
+	d = await state();
+	check( 'Échap : pause', d.overlay && ! d.enabled );
+	const p0 = await state();
+	await hold( [ 'KeyW' ], 600 );
+	check( 'pause : plongeur figé, Z/W sans effet', moved( p0, await state() ) < 0.01 );
+	const label = await page.textContent( '#start' );
+	await page.click( '#start' );
+	await page.waitForTimeout( 300 );
+	d = await state();
+	check( `« ${label} » : reprise`, ! d.overlay && d.enabled );
+	await move( 'Z / W après reprise', [ 'KeyW' ], along, 0.3 );
+
+	check( 'aucune erreur de console', errors.length === 0, errors.slice( 0, 3 ).join( ' | ' ) );
+	await page.close();
+
+}
+
+await browser.close();
+server.close();
+console.log( failures ? `\n${failures} échec(s).` : '\nToutes les commandes répondent.' );
+process.exit( failures ? 1 : 0 );

@@ -25,14 +25,65 @@ class FishMaterial extends THREE.MeshStandardNodeMaterial {
 
 }
 
-export function createSchools( world, hf, { fishScale = 1, freeze = false, worldModuleUrl } ) {
+/**
+ * Abris des poissons territoriaux : les colonies d'un type de flore (anchors du placement)
+ * les plus proches d'un point, dans une plage de profondeur.
+ * spec : { type, near:[x,z], within, count, lift, depth?:[min,max] }
+ */
+export function pickHomes( anchors, spec ) {
+
+	const src = anchors[ spec.type ] || [];
+	const [ nx, nz ] = spec.near;
+	const cand = [];
+	for ( let i = 0; i < src.length; i += 4 ) {
+
+		const d = Math.hypot( src[ i ] - nx, src[ i + 2 ] - nz );
+		const depth = - src[ i + 1 ];
+		if ( d > spec.within ) continue;
+		if ( spec.depth && ( depth < spec.depth[ 0 ] || depth > spec.depth[ 1 ] ) ) continue;
+		cand.push( d, i );
+
+	}
+
+	// Les plus proches d'abord, en sautant les voisins trop serrés (abris espacés de 2 m).
+	const order = [];
+	for ( let k = 0; k < cand.length; k += 2 ) order.push( k );
+	order.sort( ( a, b ) => cand[ a ] - cand[ b ] );
+	const homes = [];
+	for ( const k of order ) {
+
+		const i = cand[ k + 1 ];
+		const x = src[ i ], y = src[ i + 1 ], z = src[ i + 2 ];
+		let ok = true;
+		for ( let h = 0; h < homes.length && ok; h += 3 ) ok = Math.hypot( homes[ h ] - x, homes[ h + 2 ] - z ) > 2;
+		if ( ok ) homes.push( x, y + spec.lift * src[ i + 3 ], z );
+		if ( homes.length / 3 >= spec.count ) break;
+
+	}
+
+	return homes;
+
+}
+
+export function createSchools( world, hf, { fishScale = 1, freeze = false, worldModuleUrl, anchors = {}, player = null } ) {
 
 	const group = new THREE.Group();
 	group.name = 'schools';
-	const schools = world.schools.map( ( cfg, k ) => {
+	const list = [];
+	for ( const cfg of world.schools ) {
 
-		const count = Math.max( 10, Math.round( cfg.count * fishScale ) );
-		const geo = fishGeometry( cfg.colors );
+		// Espèce territoriale sans abri disponible : on la retire plutôt que de la laisser errer.
+		if ( ! cfg.homesFrom ) { list.push( cfg ); continue; }
+		const homes = pickHomes( anchors, cfg.homesFrom );
+		if ( homes.length ) list.push( Object.assign( {}, cfg, { homes, count: cfg.perHome ? cfg.perHome * homes.length / 3 : cfg.count } ) );
+
+	}
+
+	const schools = list.map( ( cfg, k ) => {
+
+		// Les petits groupes (requins…) gardent leur effectif ; les bancs suivent la qualité (min. 10).
+		const count = cfg.homes || cfg.count <= 10 ? cfg.count : Math.max( 10, Math.round( cfg.count * fishScale ) );
+		const geo = fishGeometry( cfg.colors, cfg.shape );
 		const mat = new FishMaterial( { roughness: 0.45, metalness: 0.1, vertexColors: true, side: THREE.DoubleSide } );
 		mat.name = 'Fish.' + cfg.species;
 		const mesh = new THREE.InstancedMesh( geo, mat, count );
@@ -43,7 +94,7 @@ export function createSchools( world, hf, { fishScale = 1, freeze = false, world
 		const sizes = new Float32Array( count );
 		for ( let i = 0; i < count; i ++ ) sizes[ i ] = cfg.length * ( 0.8 + ( ( i * 7919 ) % 100 ) / 250 );
 		return {
-			cfg: Object.assign( { seed: world.seed + k }, cfg, { count } ),
+			cfg: Object.assign( { seed: world.seed + k }, cfg, { count, colors: undefined, shape: undefined, homesFrom: undefined } ),
 			mesh, count, sizes,
 			pos: new Float32Array( count * 3 ),
 			vel: new Float32Array( count * 3 ),
@@ -64,6 +115,7 @@ export function createSchools( world, hf, { fishScale = 1, freeze = false, world
 		syncSchools = schools.map( ( s ) => createSchool( s.cfg, hf.height ) );
 		syncSchools.forEach( ( sim, k ) => {
 
+			if ( player ) Object.assign( sim.player, player );
 			for ( let i = 0; i < 240; i ++ ) stepSchool( sim, 1 / 30 );
 			schools[ k ].pos.set( sim.pos ); schools[ k ].vel.set( sim.vel ); schools[ k ].ready = true;
 
@@ -90,7 +142,7 @@ export function createSchools( world, hf, { fishScale = 1, freeze = false, world
 
 	}
 
-	const playerMsg = { type: 'player', player: { x: 0, y: 0, z: 0, speed: 0, lamp: 0 } };
+	const playerMsg = { type: 'player', player: { x: 0, y: 0, z: 0, fx: 0, fz: - 1, speed: 0, lamp: 0 } };
 	let sendTimer = 0;
 
 	function writeMatrices( s, dt ) {

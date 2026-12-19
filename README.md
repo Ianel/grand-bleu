@@ -22,13 +22,16 @@ Options utiles : `?debug=1` (images/s, draw calls…), `?backend=webgl`, `?quali
 
 | Action | Touche |
 |---|---|
-| Nager | W A S D (Z Q S D en AZERTY : touches physiques) |
-| Regarder | Souris (cliquer pour capturer le pointeur) |
+| Nager | Z Q S D en AZERTY, W A S D en QWERTY (touches physiques), ou flèches |
+| Regarder | Souris (cliquer pour capturer le pointeur) ; à défaut, glisser bouton gauche enfoncé |
 | Monter / descendre | Espace / C |
 | Sprint | Maj |
 | Purger / gonfler le gilet | touches physiques A / E en AZERTY (Q / E en QWERTY) |
 | Lampe | F |
-| Pause | Échap |
+| Pause | Échap (le plongeur est figé, « Reprendre » pour continuer) |
+
+R (scooter), Tab (ordinateur), L (carnet), clic gauche/droit : prévus en phase 3, un message l'indique.
+Manette standard : sticks, A/B monter/descendre, gâchettes gilet, X lampe (non testée ici, faute de manette).
 
 ## Tester sur le Meta Quest 3 (USB)
 
@@ -55,6 +58,7 @@ node --test "tests/*.test.js"
 cd tools && npm install && cd ..     # une fois (Playwright, outils seulement)
 node tools/shots.mjs                 # captures WebGPU + WebGL dans tools/out/
 node tools/bench.mjs 1920 1080       # mesures par qualité et backend
+node tools/controls.mjs              # presse chaque touche dans le vrai jeu et vérifie l'effet
 ```
 
 ## Licences

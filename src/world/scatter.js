@@ -6,7 +6,8 @@ import * as THREE from 'three/webgpu';
 import { Fn, positionLocal, positionGeometry, smoothstep, clamp } from 'three/tsl';
 import { createRng } from '../core/rng.js';
 import { createSimplex2, fbm2 } from './noise.js';
-import { BUILDERS } from './coralGeometry.js';
+import { BUILDERS as CORAL_BUILDERS } from './coralGeometry.js';
+import { FLORA_BUILDERS } from './floraGeometry.js';
 import { swayOffset } from '../ocean/currents.js';
 
 const PALETTES = {
@@ -15,8 +16,15 @@ const PALETTES = {
 	porites: [ [ 0.5, 0.4, 0.18 ], [ 0.36, 0.24, 0.36 ], [ 0.3, 0.36, 0.2 ], [ 0.46, 0.32, 0.24 ] ],
 	gorgonian: [ [ 0.62, 0.1, 0.06 ], [ 0.7, 0.3, 0.05 ], [ 0.46, 0.14, 0.42 ], [ 0.66, 0.55, 0.15 ] ],
 	sponge: [ [ 0.42, 0.12, 0.26 ], [ 0.56, 0.25, 0.08 ], [ 0.3, 0.22, 0.15 ] ],
-	rock: [ [ 0.22, 0.2, 0.16 ], [ 0.2, 0.21, 0.15 ], [ 0.26, 0.2, 0.2 ] ]
+	rock: [ [ 0.22, 0.2, 0.16 ], [ 0.2, 0.21, 0.15 ], [ 0.26, 0.2, 0.2 ] ],
+	leather: [ [ 0.62, 0.55, 0.3 ], [ 0.5, 0.52, 0.32 ], [ 0.66, 0.6, 0.45 ] ],
+	softTree: [ [ 0.85, 0.2, 0.45 ], [ 0.6, 0.18, 0.7 ], [ 0.9, 0.35, 0.15 ], [ 0.95, 0.85, 0.75 ] ],
+	anemone: [ [ 0.85, 0.75, 0.45 ], [ 0.55, 0.75, 0.45 ], [ 0.85, 0.5, 0.6 ] ],
+	clam: [ [ 0.15, 0.4, 0.85 ], [ 0.2, 0.65, 0.55 ], [ 0.45, 0.25, 0.7 ], [ 0.55, 0.6, 0.2 ] ],
+	seagrass: [ [ 0.28, 0.42, 0.14 ], [ 0.36, 0.44, 0.16 ], [ 0.42, 0.4, 0.18 ] ]
 };
+
+const BUILDERS = { ...CORAL_BUILDERS, ...FLORA_BUILDERS };
 
 // Souplesse (amplitude de la houle) et collision par type.
 const TYPE = {
@@ -25,7 +33,12 @@ const TYPE = {
 	massive: { sway: 0, scale: [ 0.5, 2.2 ], collide: [ 0.22, 0.5 ], up: 0.5 },
 	fan: { sway: 1, scale: [ 0.6, 1.5 ], collide: null, up: 0.4 },
 	sponge: { sway: 0, scale: [ 0.5, 1.3 ], collide: [ 0.5, 0.45 ], up: 0.3 },
-	rock: { sway: 0, scale: [ 0.5, 2.4 ], collide: [ 0.2, 0.55 ], up: 1 }
+	rock: { sway: 0, scale: [ 0.5, 2.4 ], collide: [ 0.2, 0.55 ], up: 1 },
+	leather: { sway: 0.5, scale: [ 0.6, 1.5 ], collide: [ 0.3, 0.4 ], up: 0.5, double: true },
+	softTree: { sway: 0.8, scale: [ 0.4, 1.1 ], collide: null, up: 0.3 },
+	anemone: { sway: 4, scale: [ 0.7, 1.5 ], collide: null, up: 0.7 },
+	clam: { sway: 0, scale: [ 0.5, 1.4 ], collide: [ 0.15, 0.3 ], up: 0.8, double: true },
+	seagrass: { sway: 1.6, scale: [ 0.6, 1.3 ], collide: null, up: 1, double: true }
 };
 
 const VARIANTS = 2;
@@ -34,7 +47,7 @@ function makeMaterial( type ) {
 
 	const m = new THREE.MeshStandardNodeMaterial( { roughness: 0.88, metalness: 0, vertexColors: true } );
 	m.name = 'Coral.' + type;
-	if ( type === 'fan' ) m.side = THREE.DoubleSide;
+	if ( type === 'fan' || TYPE[ type ].double ) m.side = THREE.DoubleSide;
 	const sway = TYPE[ type ].sway;
 	if ( sway > 0 ) {
 
@@ -64,6 +77,7 @@ export function scatterCorals( hf, cfg, seed, { density = 1, visibility = 22, bo
 	const cellsPerSide = Math.ceil( ( bounds * 2 ) / cellSize );
 	const cells = new Map(); // clé → { center, meshes[] }
 	const colliders = [];
+	const anchors = {}; // type → [x, y, z, échelle, …] (habitats de la faune fixée)
 	const nrm = [ 0, 0, 0 ];
 	const m4 = new THREE.Matrix4();
 	const q = new THREE.Quaternion();
@@ -84,6 +98,7 @@ export function scatterCorals( hf, cfg, seed, { density = 1, visibility = 22, bo
 		const geos = [];
 		for ( let v = 0; v < VARIANTS; v ++ ) geos.push( BUILDERS[ spec.type ]( seed + ti * 13 + v * 7 ) );
 		const material = makeMaterial( spec.type );
+		anchors[ spec.type ] ??= [];
 		const buckets = new Map(); // clé cellule-variante → tableau d'instances
 		const area = ( bounds * 2 ) ** 2;
 		const childrenPer = 7;
@@ -110,6 +125,7 @@ export function scatterCorals( hf, cfg, seed, { density = 1, visibility = 22, bo
 			if ( ! buckets.has( key ) ) buckets.set( key, [] );
 			buckets.get( key ).push( m4.clone(), col.clone() );
 
+			anchors[ spec.type ].push( x, y, z, s );
 			if ( T.collide ) {
 
 				const c = T.collide[ 0 ] * s;
@@ -119,13 +135,28 @@ export function scatterCorals( hf, cfg, seed, { density = 1, visibility = 22, bo
 
 		}
 
-		for ( let pi = 0; pi < parents; pi ++ ) {
+		// Jardin : disque plus dense autour du départ, où le joueur commence sa plongée.
+		const G = cfg.garden;
+		const extra = G ? Math.round( Math.PI * G.radius * G.radius * spec.density * density * ( spec.gardenBoost ?? G.boost ) / childrenPer ) : 0;
+		for ( let pi = 0; pi < parents + extra; pi ++ ) {
 
-			const px = ( rng() - 0.5 ) * bounds * 2;
-			const pz = ( rng() - 0.5 ) * bounds * 2;
-			// Zones de dominance : l'espèce est absente là où le bruit de zone est bas.
+			const inGarden = pi >= parents;
+			let px, pz;
+			if ( inGarden ) {
+
+				const r = G.radius * Math.sqrt( rng() ), a = rng() * Math.PI * 2;
+				px = G.x + Math.cos( a ) * r; pz = G.z + Math.sin( a ) * r;
+
+			} else {
+
+				px = ( rng() - 0.5 ) * bounds * 2;
+				pz = ( rng() - 0.5 ) * bounds * 2;
+
+			}
+
+			// Zones de dominance : l'espèce est absente là où le bruit de zone est bas (sauf au jardin).
 			const dom = fbm2( zone, px * 0.02, pz * 0.02, 2 );
-			if ( dom < ( spec.clump - 0.5 ) * 0.8 ) continue;
+			if ( ! inGarden && dom < ( spec.clump - 0.5 ) * 0.8 ) continue;
 			const n = 1 + Math.floor( rng() * childrenPer * 2 );
 			const spread = 1 + rng() * 2.5;
 			for ( let c = 0; c < n; c ++ ) {
@@ -139,7 +170,8 @@ export function scatterCorals( hf, cfg, seed, { density = 1, visibility = 22, bo
 				hf.normal( x, z, nrm );
 				const slope = 1 - nrm[ 1 ];
 				if ( slope > ( spec.maxSlope ?? 1 ) || slope < ( spec.minSlope ?? 0 ) ) continue;
-				if ( spec.type !== 'rock' && hf.sandiness( x, z ) > 0.7 + rng() * 0.25 ) continue;
+				const sand = hf.sandiness( x, z );
+				if ( spec.onSand ? sand < 0.35 + rng() * 0.2 : spec.type !== 'rock' && sand > 0.7 + rng() * 0.25 ) continue;
 
 				emit( x, y, z, false );
 
@@ -235,6 +267,7 @@ export function scatterCorals( hf, cfg, seed, { density = 1, visibility = 22, bo
 	return {
 		group,
 		total,
+		anchors,
 		colliders: { data: colArr, grid, cell: G },
 		update( cameraPos ) {
 

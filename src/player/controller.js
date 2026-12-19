@@ -8,9 +8,11 @@ import { surgeForce } from '../ocean/currents.js';
 
 const DRAG_K = 0.5 * SEAWATER_DENSITY * 0.9 * 0.12;   // ½ ρ Cd A ≈ 55 N/(m/s)²
 const CRUISE = 0.8, SPRINT = 1.3;                       // m/s
-const F_CRUISE = DRAG_K * CRUISE * CRUISE;
-const F_SPRINT = DRAG_K * SPRINT * SPRINT;
-const F_VERTICAL = 20;
+const VERTICAL = 0.5;                                   // m/s (Espace / C)
+// Les palmes visent une vitesse cible : réponse en ~0,5 s quand on nage, glisse de ~2,5 s
+// quand on relâche (le plongeur freine en douceur). Force des palmes plafonnée.
+const RESPONSE = 0.5, GLIDE = 2.5;
+const F_MAX = 120, F_MAX_SPRINT = 170;                  // N
 const RADIUS = 0.45;
 const BCD_RATE = 0.0025;                                // m³ (à 1 bar) par seconde d'appui
 
@@ -22,6 +24,7 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 	const fwd = new THREE.Vector3();
 	const right = new THREE.Vector3();
 	const tmp = new THREE.Vector3();
+	const target = new THREE.Vector3();
 	const head = new THREE.Vector3();
 	const nrm = [ 0, 0, 0 ];
 	const state = {
@@ -124,11 +127,17 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 			const depth = Math.max( 0, - p.y );
 			state.depth = depth;
 
-			// Poussée des palmes.
-			const fMax = intents.sprint ? F_SPRINT : F_CRUISE;
+			// Poussée des palmes vers la vitesse voulue (+ compensation de la traînée).
+			const vMax = intents.sprint ? SPRINT : CRUISE;
 			const mx = THREE.MathUtils.clamp( intents.move.x, - 1, 1 ), my = THREE.MathUtils.clamp( intents.move.y, - 1, 1 );
-			force.set( 0, 0, 0 ).addScaledVector( fwd, my * fMax ).addScaledVector( right, mx * fMax * 0.6 );
-			force.y += THREE.MathUtils.clamp( intents.ascend, - 1, 1 ) * F_VERTICAL;
+			const up = THREE.MathUtils.clamp( intents.ascend, - 1, 1 );
+			target.set( 0, 0, 0 ).addScaledVector( fwd, my * vMax ).addScaledVector( right, mx * vMax * 0.6 );
+			target.y += up * VERTICAL;
+			const active = mx !== 0 || my !== 0 || up !== 0;
+			force.subVectors( target, vel ).multiplyScalar( mass / ( active ? RESPONSE : GLIDE ) );
+			if ( active ) force.addScaledVector( target, DRAG_K * target.length() );
+			const fLimit = intents.sprint ? F_MAX_SPRINT : F_MAX;
+			if ( force.length() > fLimit ) force.setLength( fLimit );
 			const effortRaw = Math.min( 1, Math.hypot( mx, my, intents.ascend ) * ( intents.sprint ? 1 : 0.5 ) );
 			state.effort += ( effortRaw - state.effort ) * Math.min( 1, dt * 0.5 );
 
