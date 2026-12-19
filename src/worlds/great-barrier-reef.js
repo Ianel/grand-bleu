@@ -245,6 +245,15 @@ export default {
 	// Arches et surplombs (src/world/features.js).
 	features: POIS.flatMap( ( p ) => p.features || [] ),
 
+	// Sons localisés (src/audio/spatial.js), en plus du crépitement du récif.
+	sounds: [
+		{ type: 'boat', x: - 14, y: 0, z: 194, gain: 0.6 },
+		{ type: 'surf', x: 0, y: 0, z: - 480, gain: 1.4 },
+		{ type: 'surf', x: - 300, y: 0, z: - 480, gain: 1.2 },
+		{ type: 'surf', x: 300, y: 0, z: - 480, gain: 1.2 },
+		{ type: 'crunch', follow: 'chlorurus-microrhinos', gain: 0.8 }
+	],
+
 	boat: { x: - 14, z: 194, heading: 30 },
 	coast: { direction: 210, distance: 900 }
 

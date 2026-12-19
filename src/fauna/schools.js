@@ -185,6 +185,21 @@ export function createSchools( world, hf, { fishScale = 1, freeze = false, world
 
 	return {
 		group,
+		/** Position d'un poisson du premier banc de l'espèce (pour les sons) ; faux si absent. */
+		positionOf( species, out ) {
+
+			for ( let k = 0; k < schools.length; k ++ ) {
+
+				const s = schools[ k ];
+				if ( s.cfg.species !== species || ! s.ready ) continue;
+				out.x = s.pos[ 0 ]; out.y = s.pos[ 1 ]; out.z = s.pos[ 2 ];
+				return true;
+
+			}
+
+			return false;
+
+		},
 		update( dt, player ) {
 
 			for ( let k = 0; k < schools.length; k ++ ) {

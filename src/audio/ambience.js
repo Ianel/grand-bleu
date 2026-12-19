@@ -1,16 +1,9 @@
-// Ambiance du récif : crépitement des crevettes pistolets, grondement de la houle.
-// Les sons sont étouffés sous l'eau (passe-bas du moteur audio pour la houle).
+// Ambiance non localisée : grondement de la houle, étouffé sous l'eau (passe-bas du moteur audio).
+// Le crépitement du récif et les sources localisées sont dans spatial.js.
 
 export function createAmbience( audio ) {
 
 	const ctx = audio.ctx;
-
-	// Crépitement : clics très brefs, aléatoires, panoramique aléatoire.
-	const crackleBus = ctx.createGain();
-	crackleBus.gain.value = 0.35;
-	const hp = ctx.createBiquadFilter();
-	hp.type = 'highpass'; hp.frequency.value = 2500;
-	crackleBus.connect( hp ).connect( audio.master );
 
 	// Houle : bruit grave à modulation lente.
 	const swell = audio.noiseSource();
@@ -26,39 +19,11 @@ export function createAmbience( audio ) {
 	swell.connect( lp ).connect( swellGain ).connect( audio.external );
 	swell.start(); lfo.start();
 
-	let next = 0;
-	let density = 1;
-
-	function click( t ) {
-
-		const src = ctx.createBufferSource();
-		src.buffer = audio.noise;
-		const g = ctx.createGain();
-		const pan = ctx.createStereoPanner();
-		pan.pan.value = Math.random() * 2 - 1;
-		const a = 0.02 + Math.random() * Math.random() * 0.25;
-		g.gain.setValueAtTime( a, t );
-		g.gain.exponentialRampToValueAtTime( 0.0001, t + 0.004 + Math.random() * 0.006 );
-		src.connect( g ).connect( pan ).connect( crackleBus );
-		src.start( t, Math.random() * 1.9, 0.015 );
-
-	}
-
 	return {
-		/** depth : le crépitement est plus fort près du récif ; surface : la houle domine. */
-		update( depth, nearReef = 1 ) {
+		/** depth : la houle domine près de la surface. */
+		update( depth ) {
 
-			const t = ctx.currentTime;
-			density = 25 * nearReef;
-			swellGain.gain.setTargetAtTime( 0.08 + 0.3 * Math.exp( - depth / 6 ), t, 0.5 );
-			if ( next < t ) next = t;
-			// Programmation des clics sur les 150 prochaines ms (processus de Poisson).
-			while ( next < t + 0.15 ) {
-
-				next += - Math.log( 1 - Math.random() ) / Math.max( 1, density );
-				click( next );
-
-			}
+			swellGain.gain.setTargetAtTime( 0.08 + 0.3 * Math.exp( - depth / 6 ), ctx.currentTime, 0.5 );
 
 		}
 	};

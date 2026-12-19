@@ -28,6 +28,7 @@ import { createBubbles } from './player/bubbles.js';
 import { AudioEngine } from './audio/audioEngine.js';
 import { createBreathingSound } from './audio/breathing.js';
 import { createAmbience } from './audio/ambience.js';
+import { createSpatialSound } from './audio/spatial.js';
 import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
 import { createMenus } from './ui/menus.js';
@@ -147,7 +148,8 @@ async function main() {
 	// --- Respiration, bulles, son ---
 	const breathing = createBreathing();
 	const audio = new AudioEngine();
-	let breathSound = null, ambience = null;
+	let breathSound = null, ambience = null, spatial = null;
+	const earFwd = new THREE.Vector3(), earUp = new THREE.Vector3(), earQuat = new THREE.Quaternion();
 	breathing.onPhase = ( phase, duration ) => {
 
 		if ( phase === 'exhale' && playerRig.position.y < - 0.3 ) bubbles.exhale( 14 + Math.round( breathing.effort * 14 ), duration );
@@ -269,7 +271,15 @@ async function main() {
 
 			audioTimer = 0;
 			audio.setUnderwater( camPos.y < 0 );
-			ambience.update( Math.max( 0, - camPos.y ), camPos.y < 0 ? 1 : 0 );
+			ambience.update( Math.max( 0, - camPos.y ) );
+
+		}
+
+		if ( spatial ) {
+
+			camera.getWorldDirection( earFwd );
+			earUp.set( 0, 1, 0 ).applyQuaternion( camera.getWorldQuaternion( earQuat ) );
+			spatial.update( dt, camPos, earFwd, earUp, camPos.y < 0 );
 
 		}
 
@@ -290,6 +300,11 @@ async function main() {
 			await audio.start();
 			breathSound = createBreathingSound( audio );
 			ambience = createAmbience( audio );
+			spatial = createSpatialSound( audio, {
+				sounds: world.sounds, seed: world.seed, height: hf.height, sandiness: hf.sandiness,
+				followers: Object.fromEntries( ( world.sounds || [] ).filter( ( s ) => s.follow )
+					.map( ( s ) => [ s.follow, ( out ) => schools.positionOf( s.follow, out ) ] ) )
+			} );
 
 		} catch ( e ) {
 
@@ -318,7 +333,7 @@ async function main() {
 	menus.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ qualityKey ]}` );
 	menus.ready();
 	if ( params.autostart ) { menus.hide(); input.enabled = true; }
-	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, controller, hf, THREE, lighting, input, schools };
+	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio, controller, hf, THREE, lighting, input, schools };
 	window.__ready = true; // lu par tools/shots.mjs
 
 }
