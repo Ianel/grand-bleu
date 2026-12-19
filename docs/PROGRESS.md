@@ -7,7 +7,7 @@
   vérifié par `tools/shots.mjs`. Ses mesures sont indicatives, pas équivalentes à un navigateur à l'écran.
 - Node 24, Chrome 159, `tools/node_modules/playwright-core` (outil de dev seulement).
 
-## Phase 1 — prototype « on se sent sous l'eau » : retouches faites, en attente de validation
+## Phase 1 — prototype « on se sent sous l'eau » : validée par l'utilisateur le 2026-12-19
 
 ### Retouches demandées (plus de faune et de flore, joueur au milieu ; commandes fiables)
 
@@ -88,7 +88,8 @@ remplacés par une texture de bruit (`src/world/noiseTexture.js`).
 - Logique pure + 16 tests (`node --test "tests/*.test.js"`).
 - Phase 1 : moteur, eau, récif procédural, banc, plongeur, son, VR minimale, outils de capture et de mesure.
 - Retouches phase 1 : flore et faune enrichies, commandes fiabilisées, `tools/controls.mjs`.
+- 2026-12-19 : phase 1 validée (stéréo Quest 3 et mesures à l'écran restent à confirmer par l'utilisateur).
 
 ## Prochaine étape
 
-Phase 2 (après validation) : monde de 1 km², zones chargées en worker, assets, faune complète, points d'intérêt, son.
+Phase 2 (à lancer sur demande) : monde de 1 km², zones chargées en worker, assets, faune complète, points d'intérêt, son.
