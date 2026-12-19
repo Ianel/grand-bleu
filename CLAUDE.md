@@ -31,23 +31,27 @@ Spécification validée : `docs/SPEC.md`. État d'avancement : `docs/PROGRESS.md
 ```
 index.html            point d'entrée, importmap
 vendor/three/         r187 : build/three.{core,webgpu,tsl}.js + examples/jsm (sous-ensemble)
-src/main.js           démarrage
+src/main.js           démarrage, déroulé des écrans, boucle
+src/game/             world (construction de la scène), dive (mise à l'eau, air, fin), sound,
+                      contact (corail abîmé), observe (espèces, photo), store (IndexedDB)
+src/dive/             air, safety, thermal, record, sightings (JS pur, testés)
 src/core/             engine (renderer remplaçable), loop, quality, input, debug, params, rng
-src/player/           controller (nage), buoyancy (forces), breathing, bubbles
-src/ui/               menus, toast, map (carte du récif), style.css
+src/player/           controller (nage), buoyancy (forces), breathing, bubbles, body (bras, palmes,
+                      masque), wristComputer (ordinateur au poignet), scooter
+src/ui/               screens (accueil… bilan), logbook (carnet), toast, map (carte), style.css
 src/ocean/            absorption (JS pur), waterMedium (TSL), lighting, surface, caustics,
                       lightShafts, particles, currents (houle)
 src/world/            noise, heightfield, terrainMesh, placement, floraTypes (JS pur, testés),
                       zone.worker.js, zones (chargement par zones de 64 m), flora, terrain,
                       coralGeometry, floraGeometry, features (arches, surplombs), assets
-                      (manifeste de modèles), boat
+                      (manifeste de modèles), boat, coralDamage (corail abîmé au contact)
 src/fauna/            boidsCore, animalBrain (JS pur), boids.worker.js, fishGeometry, schools,
                       residents (poissons d'abri, animés en shader), animals, animalModels
-src/worlds/           great-barrier-reef.js (config)
+src/worlds/           great-barrier-reef.js (config, fiches d'espèces), catalog.js (mondes du menu)
 src/audio/            audioEngine, ambience (houle), breathing, spatial (sons localisés HRTF)
 src/xr/               session (bouton VR + repli WebGL), controllers
 tests/                tests `node --test` (logique pure)
-tools/                serve.mjs, shots.mjs, bench.mjs, controls.mjs, explore.mjs (Playwright, dev)
+tools/                serve.mjs, shots.mjs, bench.mjs, controls.mjs, explore.mjs, loop.mjs (Playwright, dev)
 docs/                 SPEC.md, PROGRESS.md, ASSETS.md
 ```
 
@@ -60,11 +64,13 @@ node tools/shots.mjs [webgpu|webgl|all] [filtre]   # captures, lance son propre 
 node tools/bench.mjs 1920 1080                      # mesures (après cd tools && npm install)
 node tools/controls.mjs [webgpu|webgl|all]          # vérifie chaque commande dans le vrai jeu
 node tools/explore.mjs [minutes] [m/s] [webgpu|webgl] # parcours long : saccades, mémoire
+node tools/loop.mjs [webgpu|webgl|all]              # boucle complète accueil → bilan → carnet
 ```
 
 URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=x,y,z`,
 `look=yaw,pitch` (degrés), `quality=low|medium|high`, `backend=webgl`, `time=day|dusk|night`,
-`freeze=1`, `lamp=1`, `autostart=1` (saute l'écran d'accueil, pour les captures).
+`freeze=1`, `lamp=1`, `autostart=1` (saute l'écran d'accueil, pour les captures), `mode=realistic`,
+`suit=0`.
 
 ## Pièges connus
 
@@ -99,3 +105,7 @@ URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=
   attributs partagés : les détacher avant (voir `zones.js`, `residents.js`).
 - Lieux d'intérêt, jardins, pinacles et formes : dérivés de la liste `POIS` du monde.
 - GPU de référence : Intel HD Graphics 620 (Kaby Lake GT2, 24 EU). Très modeste.
+- Photo : copier le canevas **juste après** `renderer.render()` (même tâche, `loop.onFrame`),
+  sinon l'image WebGPU est déjà présentée et la copie est noire.
+- Résidents : `zone.residents` (maillages par zone, attribut `home`) ; bancs : `school.<espèce>` ;
+  animaux : `animals.list` (avec `species`). L'observation lit ces trois sources.

@@ -166,6 +166,80 @@ qu'en qualité Basse.
   sans peine (vérifié aux touches dans les 5 directions), mais l'endroit est étroit.
 - Toujours pas testé : Quest 3, manette, écran réel.
 
+## Phase 3 — équipement, plongée complète, carnet : terminée, en attente de validation
+
+### Ce qui a été fait
+
+- **Déroulé** (`src/ui/screens.js`, `src/main.js`) : accueil → choix du monde (Grande Barrière ;
+  les autres mondes sont annoncés « bientôt ») → équipement (combinaison ou non, Détente ou
+  Réaliste, jour / fin de journée / nuit) → avertissement au premier lancement (« Ce jeu n'est
+  pas un outil de formation à la plongée. ») → mise à l'eau → plongée → bilan. Choix mémorisés.
+  `main.js` découpé : `src/game/world.js` (scène), `sound.js`, `dive.js`.
+- **Mise à l'eau** : bascule arrière depuis le bord du bateau (2,4 s ; directe en VR).
+  **Retour** : près de l'échelle en surface, « Clic gauche : remonter à bord ». Échap → pause →
+  « Finir la plongée ». Panne d'air : fondu au noir, l'équipage vous ramène, bilan.
+- **Modes** : Détente (air illimité, gilet assisté, aucune alerte) ; Réaliste (bloc 12 L à 200 bar,
+  20 L/min en surface × pression × effort, réserve à 50 bar, 40 m max., alerte au-delà de
+  9 m/min, palier de 3 min à 5 m après 10 m, froid). Logique pure testée dans `src/dive/`.
+- **Combinaison** : avec (néoprène, gants, forte flottabilité en surface) ; sans (bras nus, moins
+  de plomb, froid plus vite, plus d'air consommé, égratignure au contact du corail : léger voile
+  rouge sur les bords, sans sang).
+- **Corps visible** (`src/player/body.js`) : avant-bras, mains (gantées ou nues), lampe en main
+  droite, torse, jambes et palmes qui battent selon la vitesse, bord du masque.
+- **Ordinateur au poignet** (`src/player/wristComputer.js`) : profondeur, durée, air (bar et
+  jauge), flèches de vitesse de remontée, température, cap ; alertes clignotantes, palier avec
+  décompte, réserve, rappels discrets (corail). Tab : le bras l'amène devant les yeux.
+  Tout ce qui est essentiel y figure (pas seulement en 2D).
+- **Corail fragile** (`src/world/coralDamage.js`) : la colonie heurtée pâlit et le reste ;
+  rappel sur l'ordinateur ; nombre de colonies abîmées au bilan. La roche n'est pas abîmée.
+- **Scooter** (R) : 2,5 m/s, effort faible, hélice, bourdonnement.
+- **Espèces** : 11 fiches courtes (taille max., 2–3 faits sûrs ; statut UICN seulement pour les
+  trois espèces menacées : tortue verte, napoléon, requin gris de récif — « En danger »).
+  Observation par regard soutenu (1,5 s, cône de 9°, portée selon la taille) ou par photo.
+- **Photo** (clic droit) : sans bras ni masque, JPEG 1280 px, éclair ; espèce cadrée enregistrée.
+- **Carnet** (L, ou bouton Carnet) : espèces observées et inconnues, plongées et statistiques,
+  photos exportables (une à une ou toutes). Sauvegarde IndexedDB (repli en mémoire si absente).
+
+### Critères (« boucle complète de l'accueil au bilan, tests unitaires réussis »)
+
+- Tests unitaires : **40/40** (`node --test "tests/*.test.js"`).
+- Boucle complète dans le vrai jeu, WebGPU et WebGL 2 (`node tools/loop.mjs all`) : avertissement
+  au premier lancement, départ assis sur le bateau, bascule jusque sous l'eau, invitation à
+  l'échelle, clic → bilan (durée, profondeurs, distance) ; nouvelle plongée en Réaliste sans
+  avertissement répété, réserve signalée, panne d'air → fondu → bilan « Panne d'air » ; carnet
+  avec 2 plongées, toujours là après rechargement. **Tout réussit.** (La panne d'air est
+  accélérée en forçant la pression du bloc : 45 min réelles seraient trop longues.)
+- Commandes (`node tools/controls.mjs all`) : toutes répondent, dont R (scooter), Tab (gros plan),
+  L (carnet ouvert puis refermé).
+- Vérifié par script, WebGPU et WebGL : regard soutenu sur un banc → « Nouvelle espèce : Fusilier
+  néon » ; photo non noire (1280 × 720), fichier exporté ; scooter à 2,33 m/s après 4 s ; colonie
+  pâlie au contact, voile d'égratignure sans combinaison.
+- Captures : 17 vues sur les deux backends, aucune erreur de console.
+
+### Mesures (1920 × 1080, Chrome sans écran, HD 620, scène figée)
+
+- `tools/bench.mjs` aujourd'hui : WebGL basse 37–40 img/s, moyenne 32–37, haute 29–32.
+  C'est moins qu'en phase 2, mais la machine aussi mesure moins aujourd'hui : la version de fin
+  de phase 2, relancée côte à côte au même endroit, donne 25,5 ms (WebGL) contre 26,7 ms pour la
+  phase 3, et 19–21 ms contre 21–22 ms en WebGPU. Le surcoût de la phase 3 est d'environ 1 ms ;
+  le corps visible seul coûte moins de 1 ms.
+
+### Choix faits (réversibles)
+
+- Pas de 2D pour l'essentiel : les messages (toasts) doublent l'ordinateur, ils ne le remplacent pas.
+- Observation sans test d'occlusion (un poisson derrière un rocher peut compter) : simple et sûr.
+- Résidents d'abri observés à leur abri (ils restent à moins d'un mètre).
+- Photos : copie du canevas juste après le rendu, bras masqués pour cette image.
+- Espèces des fiches : faune animée seulement ; les coraux et bénitiers n'ont pas encore de fiche.
+
+### Limites connues (honnêtes)
+
+- En VR, les bras suivent la tête, pas les manettes (phase VR) ; la photo et le carnet n'ont pas
+  encore de geste VR.
+- Non testé : son du scooter à l'oreille, écran réel, Quest 3, manette.
+- La bascule arrière est une animation de caméra simple (pas de corps qui bascule).
+- Les noms français de certains poissons varient selon les sources ; le nom latin fait foi.
+
 ## Journal
 
 - Socle : git, CLAUDE.md, docs, Three.js r187 copié dans `vendor/three/`.
@@ -175,9 +249,9 @@ qu'en qualité Basse.
 - 2026-12-19 : phase 1 validée (stéréo Quest 3 et mesures à l'écran restent à confirmer par l'utilisateur).
 - 2026-12-19 : phase 2 (zones, relief, lieux, animaux, son spatialisé, manifeste d'assets, carte) validée.
   Restent à confirmer par l'utilisateur : son à l'oreille, Quest 3, manette, modèles externes à télécharger.
+- 2026-12-19 : phase 3 (déroulé complet, modes, combinaison, corps, ordinateur, scooter, corail,
+  espèces, photo, carnet IndexedDB) terminée, en attente de validation.
 
 ## Prochaine étape
 
-Phase 3 (à lancer sur demande) : équipement, combinaison ou non, corps visible, ordinateur au
-poignet (y afficher la carte en VR), air, modes Détente et Réaliste, scooter, photo, carnet,
-sauvegarde, menus.
+Validation de la phase 3 par l'utilisateur, puis phase 4 sur demande : Caraïbes, Hawaï, Nosy Be.

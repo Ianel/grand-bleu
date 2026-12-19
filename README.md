@@ -18,8 +18,13 @@ fichiers en cache : après une mise à jour, un simple rechargement suffit. Avec
 `python3 -m http.server 8080`, le navigateur peut garder l'ancienne version des modules :
 recharger alors avec **Ctrl+Maj+R**.
 
+Déroulé : accueil → choix du monde → équipement (combinaison ou non, mode Détente ou Réaliste,
+heure) → mise à l'eau depuis le bateau → plongée → retour par l'échelle (clic gauche) → bilan.
+Le carnet (espèces, plongées, photos) est gardé dans le navigateur (IndexedDB).
+
 Options utiles : `?debug=1` (images/s, draw calls…), `?backend=webgl`, `?quality=low|medium|high`,
-`?time=day|dusk|night`, `?pos=x,y,z&look=lacet,tangage`, `?freeze=1`, `?lamp=1`, `?assist=0`.
+`?time=day|dusk|night`, `?pos=x,y,z&look=lacet,tangage`, `?freeze=1`, `?lamp=1`, `?assist=0`,
+`?autostart=1` (plongée directe), `?mode=realistic`, `?suit=0` (sans combinaison).
 
 ## Commandes (PC)
 
@@ -32,9 +37,14 @@ Options utiles : `?debug=1` (images/s, draw calls…), `?backend=webgl`, `?quali
 | Purger / gonfler le gilet | touches physiques A / E en AZERTY (Q / E en QWERTY) |
 | Lampe | F |
 | Carte du récif (lieux, position) | M (la nage continue carte ouverte) |
-| Pause | Échap (le plongeur est figé, « Reprendre » pour continuer) |
+| Scooter (2,5 m/s) | R |
+| Ordinateur de plongée en gros plan | Tab |
+| Interagir (remonter à bord à l'échelle) | Clic gauche |
+| Photo | Clic droit |
+| Carnet | L |
+| Pause (finir la plongée) | Échap (le plongeur est figé, « Reprendre » pour continuer) |
 
-R (scooter), Tab (ordinateur), L (carnet), clic gauche/droit : prévus en phase 3, un message l'indique.
+Observer une espèce : la regarder environ 1,5 s d'assez près, ou la photographier.
 Manette standard : sticks, A/B monter/descendre, gâchettes gilet, X lampe, Select carte (non testée ici, faute de manette).
 
 ## Tester sur le Meta Quest 3 (USB)
@@ -65,6 +75,7 @@ cd tools && npm install && cd ..     # une fois (Playwright, outils seulement)
 node tools/shots.mjs                 # captures WebGPU + WebGL dans tools/out/
 node tools/bench.mjs 1920 1080       # mesures par qualité et backend
 node tools/controls.mjs              # presse chaque touche dans le vrai jeu et vérifie l'effet
+node tools/loop.mjs all              # boucle complète : accueil → plongée → bilan → carnet
 ```
 
 ## Licences
