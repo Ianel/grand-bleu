@@ -25,7 +25,7 @@ import { createBubbles } from '../player/bubbles.js';
 import { createMap } from '../ui/map.js';
 
 /**
- * @param {{ engine, world, worldUrl, params, status:(text:string)=>void, p0:number[], look:number[] }} o
+ * @param {{ engine, world, worldUrl, params, status:(text:string, progress?:number)=>void, p0:number[], look:number[] }} o
  * p0 / look : position et regard de départ (mesure de qualité, préchargement des zones).
  */
 export async function buildWorld( { engine, world, worldUrl, params, status, p0, look } ) {
@@ -45,7 +45,7 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 	const hf = createHeightfield( world.terrain, world.seed );
 	const residents = createResidents( world.residents || [] );
 	let damage = null;
-	status( 'Dessin de la carte…' );
+	status( 'Dessin de la carte…', 0.12 );
 	const map = createMap( world, hf );
 	// Modèles externes du manifeste (s'il y en a) avant la construction des premières zones.
 	const replaced = await loadAssets();
@@ -61,14 +61,14 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 	const features = createFeatures( world.features || [], hf, world.seed );
 	scene.add( features.group );
 	zones.extraColliders = features.colliders;
-	status( 'Génération du récif…' );
-	await zones.preload( p0[ 0 ], p0[ 2 ], world.water.visibility * 1.6 );
+	status( 'Génération du récif…', 0.18 );
+	await zones.preload( p0[ 0 ], p0[ 2 ], world.water.visibility * 1.6, ( f ) => status( 'Génération du récif…', 0.18 + f * 0.55 ) );
 
 	// --- Qualité : courte mesure, ou ?quality= ---
 	let qualityKey = params.quality;
 	if ( ! qualityKey ) {
 
-		status( 'Mesure des performances…' );
+		status( 'Mesure des performances…', 0.75 );
 		qualityKey = pickQuality( await measure( engine, { x: p0[ 0 ], y: p0[ 1 ], z: p0[ 2 ], yaw: look[ 0 ] } ) );
 
 	}
@@ -126,7 +126,7 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 		/** Précompile les shaders de la scène, plus flore et poissons sédentaires absents à ce stade. */
 		async warmup() {
 
-			status( 'Préparation des shaders…' );
+			status( 'Préparation des shaders…', 0.88 );
 			const warm = new THREE.Group();
 			warm.add( ...floraWarmupMeshes( world.seed ), ...residents.warmupMeshes() );
 			warm.position.copy( playerRig.position );

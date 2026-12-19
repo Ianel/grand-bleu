@@ -257,8 +257,11 @@ export function createZones( { scene, world, density = 1, visibility = 22, worke
 			for ( let k = waiters.length - 1; k >= 0; k -- ) if ( waiters[ k ].test() ) { waiters[ k ].resolve(); waiters.splice( k, 1 ); }
 
 		},
-		/** Avant le lancement : génère et construit les zones proches (hors boucle de rendu). */
-		async preload( x, zz, radius ) {
+		/**
+		 * Avant le lancement : génère et construit les zones proches (hors boucle de rendu).
+		 * onProgress(f) : part construite (0 à 1) des zones concernées.
+		 */
+		async preload( x, zz, radius, onProgress = null ) {
 
 			const cam = { x, z: zz };
 			const keep = budgetMs;
@@ -269,6 +272,14 @@ export function createZones( { scene, world, density = 1, visibility = 22, worke
 			while ( ! finished ) {
 
 				api.update( cam, 0.3 );
+				if ( onProgress ) {
+
+					let n = 0, b = 0;
+					for ( const z of zones ) if ( rectDistance( z, x, zz ) < radius ) { n ++; if ( z.state === 'built' ) b ++; }
+					onProgress( n ? b / n : 0 );
+
+				}
+
 				await new Promise( ( r ) => setTimeout( r, 5 ) );
 
 			}

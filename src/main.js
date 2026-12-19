@@ -58,7 +58,7 @@ async function main() {
 	const worldUrl = new URL( `./worlds/${worldId}.js`, import.meta.url ).href;
 	const world = ( await import( worldUrl ) ).default;
 
-	screens.status( 'Initialisation du rendu…' );
+	screens.status( 'Initialisation du rendu…', 0.04 );
 	const engine = await new Engine( { container: document.body, forceWebGL: params.backend === 'webgl' } ).init();
 	const { scene, camera, playerRig } = engine;
 	console.info( `Grand Bleu : backend ${engine.backendName}` );
@@ -302,7 +302,7 @@ async function main() {
 
 	} );
 	screens.on( 'logbook', () => openLogbook( false ) );
-	screens.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ W.qualityKey ]}` );
+	screens.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ W.qualityKey ]}`, 1 );
 	screens.setReady( true );
 	if ( params.autostart ) {
 

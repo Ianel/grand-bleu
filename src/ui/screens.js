@@ -50,6 +50,7 @@ export function createScreens( { worlds, loaded } ) {
 			<button class="btn" data-act="settings">Réglages</button>
 		</div>
 		<p class="status" aria-live="polite"></p>
+		<div class="progress" role="progressbar" aria-label="Chargement du monde" aria-valuemin="0" aria-valuemax="100"><span></span></div>
 		<details class="help"><summary>Commandes</summary><dl class="keys">${KEYS}</dl>
 			<p class="small">Touches par défaut, modifiables dans Réglages.</p></details>
 		<p class="disclaimer">Ce jeu n'est pas un outil de formation à la plongée.</p>
@@ -66,6 +67,7 @@ export function createScreens( { worlds, loaded } ) {
 		${choice( 'mode', 'Mode', [ [ 'relax', 'Détente', 'air illimité, gilet assisté, aucune alerte' ], [ 'realistic', 'Réaliste', 'air, paliers, vitesse de remontée' ] ] )}
 		${choice( 'time', 'Heure', [ [ 'day', 'Jour', 'soleil haut' ], [ 'dusk', 'Fin de journée', 'lumière rasante' ], [ 'night', 'Nuit', 'à la lampe' ] ] )}
 		<p class="status" aria-live="polite"></p>
+		<div class="progress" role="progressbar" aria-label="Chargement du monde" aria-valuemin="0" aria-valuemax="100"><span></span></div>
 		<div class="buttons"><button class="btn" data-go="world">Retour</button>
 			<button class="btn primary" data-act="dive" disabled>Se mettre à l'eau</button><span class="vr-slot"></span></div>
 	</section>
@@ -100,7 +102,7 @@ export function createScreens( { worlds, loaded } ) {
 
 	const prefs = Object.assign( { wetsuit: '1', mode: 'relax', time: 'day' }, safeRead( PREFS ), { world: loaded } );
 	const handlers = {};
-	let ready = false, current = 'home', settingsBack = 'home';
+	let ready = false, current = 'home', settingsBack = 'home', started = false;
 
 	function show( name ) {
 
@@ -110,7 +112,9 @@ export function createScreens( { worlds, loaded } ) {
 		// Clavier : le focus va au premier bouton actif de l'écran affiché (principal d'abord).
 		const scr = overlay.querySelector( `.screen[data-screen="${name}"]` );
 		const first = scr && ( scr.querySelector( '.btn.primary:not(:disabled)' ) || scr.querySelector( 'button:not(:disabled)' ) );
-		if ( first ) first.focus( { preventScroll: true } );
+		// (pas au tout premier écran : personne n'a encore touché au clavier, l'anneau gênerait)
+		if ( first && started ) first.focus( { preventScroll: true } );
+		started = true;
 
 	}
 
@@ -213,9 +217,18 @@ export function createScreens( { worlds, loaded } ) {
 			if ( overlay.contains( document.activeElement ) ) document.activeElement.blur();
 
 		},
-		status( text ) {
+		/** Message d'état ; progress (0 à 1) fait avancer la barre de chargement (1 : la cache). */
+		status( text, progress ) {
 
-			for ( const s of overlay.querySelectorAll( '.status' ) ) s.textContent = text;
+			for ( const s of overlay.querySelectorAll( '.status' ) ) if ( s.textContent !== text ) s.textContent = text;
+			if ( progress === undefined ) return;
+			for ( const p of overlay.querySelectorAll( '.progress' ) ) {
+
+				p.hidden = progress >= 1;
+				p.setAttribute( 'aria-valuenow', String( Math.round( progress * 100 ) ) );
+				p.firstElementChild.style.width = `${( progress * 100 ).toFixed( 1 )}%`;
+
+			}
 
 		},
 		setReady( ok ) {

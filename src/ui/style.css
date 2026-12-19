@@ -69,6 +69,31 @@ h2 {
 	opacity: 0.75;
 }
 
+.progress {
+	width: 220px;
+	height: 3px;
+	margin: 4px auto 6px;
+	border-radius: 2px;
+	background: rgba(255, 255, 255, 0.12);
+	overflow: hidden;
+}
+
+.progress[hidden] {
+	display: none;
+}
+
+.progress span {
+	display: block;
+	width: 0;
+	height: 100%;
+	background: #8fd8f2;
+	transition: width 0.3s;
+}
+
+.reduce-motion .progress span {
+	transition: none;
+}
+
 .help {
 	margin-top: 10px;
 	font-size: 13px;
