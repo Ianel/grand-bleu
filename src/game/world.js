@@ -70,6 +70,8 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 
 		status( 'Mesure des performances…', 0.75 );
 		qualityKey = pickQuality( await measure( engine, { x: p0[ 0 ], y: p0[ 1 ], z: p0[ 2 ], yaw: look[ 0 ] } ) );
+		// Casque autonome (Quest) : la mesure se fait en 2D, la VR rend deux yeux ; pas de « Haute ».
+		if ( qualityKey === 'high' && /OculusBrowser|Quest/.test( navigator.userAgent ) ) qualityKey = 'medium';
 
 	}
 

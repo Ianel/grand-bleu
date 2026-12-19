@@ -163,6 +163,8 @@ const deb = await G( () => ( { open: window.__game.vrMenu.open, screen: window._
 check( 'bilan affiché sur un panneau VR', deb.open && deb.screen === 'debrief', `${deb.n} éléments` );
 await vr.page.screenshot( { path: 'out/vr-bilan.png' } );
 
+const fps = await G( () => { let p = null; window.__game.engine.camera.traverse( ( o ) => { if ( o.renderOrder === 1003 ) p = o; } ); return { shown: !! p && p.visible, scale: window.__game.engine.renderer.xr.getFramebufferScaleFactor() }; } );
+check( 'compteur d\'images visible (debug) ; résolution VR 80 % par défaut', fps.shown && Math.abs( fps.scale - 0.8 ) < 1e-6, `échelle ${fps.scale}` );
 check( 'aucune erreur de console', vr.errors.length === 0, vr.errors.slice( 0, 3 ).join( ' | ' ) );
 await vr.close();
 const fails = results.filter( ( r ) => ! r ).length;

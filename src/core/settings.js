@@ -31,6 +31,8 @@ export function defaultSettings( { reduceMotion = false } = {} ) {
 		vrTurn: 'snap',      // 'snap' (paliers de 30°) ou 'smooth'
 		vrVignette: 0.5,     // resserrement du champ pendant les déplacements en VR (0 : jamais)
 		vrSwim: 'both',      // 'both' : gestes des bras et sticks ; 'sticks' : sticks seulement
+		vrResolution: 0.8,   // échelle de l'image VR par œil (prise en compte à l'entrée en VR)
+		vrFps: false,        // compteur d'images dans le casque
 		bindings: {}         // action → [codes] ; absent = touches par défaut
 	};
 
@@ -70,6 +72,8 @@ export function sanitizeSettings( raw, defaults = defaultSettings() ) {
 		vrTurn: r.vrTurn === 'smooth' || r.vrTurn === 'snap' ? r.vrTurn : defaults.vrTurn,
 		vrVignette: clamp( r.vrVignette, 0, 1, defaults.vrVignette ),
 		vrSwim: r.vrSwim === 'both' || r.vrSwim === 'sticks' ? r.vrSwim : defaults.vrSwim,
+		vrResolution: clamp( r.vrResolution, 0.6, 1, defaults.vrResolution ),
+		vrFps: typeof r.vrFps === 'boolean' ? r.vrFps : defaults.vrFps,
 		bindings
 	};
 

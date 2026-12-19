@@ -96,8 +96,19 @@ WebXR exige HTTPS ou `localhost`. Le plus simple : rediriger le port du casque v
 8. Débogage : sur le PC, Chrome → `chrome://inspect/#devices` → « inspect » sous le Quest.
 
 Pour comparer les backends en VR : `?xr=webgl` force le renderer WebGL pour la session.
-Commandes VR (provisoires) : stick gauche = nager vers le regard ; stick droit = rotation par paliers
-ou continue selon les réglages (gauche/droite) et monter/descendre (haut/bas) ; gâchette droite = vite ; bouton A = lampe.
+Le plus simple reste d'ouvrir directement <https://ianel.github.io/grand-bleu/> dans le navigateur du casque.
+
+Commandes VR :
+
+- **Nager avec les bras** : tenir la poignée (gâchette latérale) et tirer l'eau vers soi, comme une
+  brasse ; pousser vers le bas fait monter. Main relâchée : le bras revient sans freiner.
+- Stick gauche : nager vers le regard. Stick droit : rotation (par paliers de 30° par défaut, ou
+  continue) et monter / descendre. Gâchette droite : nager vite.
+- A : lampe (dans la main droite). B : photo. X : scooter. Y : pause.
+- Ordinateur de plongée : au poignet gauche ; tourner le poignet vers soi pour le lire (il grossit).
+- Menus : panneaux dans l'espace ; viser avec une manette, valider à la gâchette.
+- Confort (pause en VR ou écran Réglages) : rotation, vignettage pendant les déplacements, nage
+  aux sticks seulement, résolution VR, compteur d'images dans le casque.
 
 ## Tests et outils de développement
 
@@ -112,6 +123,7 @@ node tools/controls.mjs              # presse chaque touche dans le vrai jeu et 
 node tools/loop.mjs all              # boucle complète : accueil → plongée → bilan → carnet
 node tools/settings.mjs              # écran Réglages : chaque réglage, touches, persistance
 node tools/fps.mjs webgpu medium     # img/s et échelle de rendu atteinte en jeu réel (1080p)
+node tools/vrcheck.mjs               # VR dans un Quest 3 émulé (IWER) : mains, nage, menus, confort
 node tools/dist.mjs                  # dossier dist/ à mettre en ligne
 ```
 

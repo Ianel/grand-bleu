@@ -26,6 +26,7 @@ import { createXRControllers } from './xr/controllers.js';
 import { createVRRig } from './xr/vrRig.js';
 import { createComfort } from './xr/comfort.js';
 import { createVRMenu } from './xr/vrMenu.js';
+import { createFpsMeter } from './xr/fpsMeter.js';
 import { createScreens, savedWorld } from './ui/screens.js';
 import { createToast } from './ui/toast.js';
 import { createPreferences } from './game/preferences.js';
@@ -116,6 +117,7 @@ async function main() {
 	} );
 	const vrRig = createVRRig( { engine, body, lighting, computer, settings: prefs.settings } );
 	const comfort = createComfort( camera );
+	const fpsMeter = createFpsMeter( camera );
 	// Réglages VR proposés sur le panneau de pause (le reste de l'écran Réglages n'y est pas).
 	const VIGNETTE = [ 0, 0.25, 0.5, 0.75, 1 ];
 	const vrMenu = createVRMenu( { engine, overlay: document.getElementById( 'overlay' ), extras: ( name ) => name !== 'pause' ? [] : [
@@ -125,10 +127,16 @@ async function main() {
 		{ kind: 'button', text: `Vignettage : ${prefs.settings.vrVignette ? Math.round( prefs.settings.vrVignette * 100 ) + ' %' : 'jamais'}`,
 			action: () => prefs.change( 'vrVignette', VIGNETTE[ ( VIGNETTE.indexOf( prefs.settings.vrVignette ) + 1 ) % VIGNETTE.length ] ) },
 		{ kind: 'button', text: prefs.settings.vrSwim === 'both' ? 'Nage : bras et sticks' : 'Nage : sticks seulement',
-			action: () => prefs.change( 'vrSwim', prefs.settings.vrSwim === 'both' ? 'sticks' : 'both' ) }
+			action: () => prefs.change( 'vrSwim', prefs.settings.vrSwim === 'both' ? 'sticks' : 'both' ) },
+		{ kind: 'text', text: 'Affichage', small: true },
+		{ kind: 'button', text: `Résolution : ${Math.round( prefs.settings.vrResolution * 100 )} % (prochaine entrée en VR)`,
+			action: () => prefs.change( 'vrResolution', prefs.settings.vrResolution >= 0.99 ? 0.6 : Math.round( prefs.settings.vrResolution * 10 + 1 ) / 10 ) },
+		{ kind: 'button', text: prefs.settings.vrFps ? 'Compteur d\'images : oui' : 'Compteur d\'images : non',
+			action: () => prefs.change( 'vrFps', ! prefs.settings.vrFps ) }
 	] } );
 	screens.addVRButton( createVRButton( engine, {
 		forceWebGL: params.xr === 'webgl',
+		resolution: () => prefs.settings.vrResolution,
 		onBeforeStart: () => { vrRig.start(); vrMenu.start(); },
 		onStart: () => {
 
@@ -263,6 +271,7 @@ async function main() {
 	loop.onFrame = ( dt, ms ) => {
 
 		observer.afterRender();
+		fpsMeter.update( input.xrActive && ( prefs.settings.vrFps || !! params.debug ), engine.renderer.xr.getFramebufferScaleFactor() );
 		dyn.update( dt, loop.frameMs );
 		if ( debug ) debug.frame( ms );
 

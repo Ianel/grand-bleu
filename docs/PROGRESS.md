@@ -491,11 +491,55 @@ Mesuré en jeu réel (pas figé), 1080p, navigateur sans écran sur l'Intel HD 6
 
 ### Limites connues (honnêtes)
 
-- Pas de vignettage de confort en VR (prévu avec la VR complète, phase 6).
 - Le texte d'aide « Commandes » de l'accueil montre les touches par défaut (la liste à jour est
   dans Réglages).
 - Pas de traduction (interface en français seulement, conforme à la spécification).
 - Non testé : lecteur d'écran réel, écran réel, Quest 3.
+
+## Phase 6 — VR complète (terminée, en attente de validation sur casque)
+
+Spécification : contrôleurs, mains, ordinateur lisible au poignet, menus dans l'espace, nage par
+gestes des bras, options de confort. Critère : 72 images/s stables sur Quest 3, 20 min sans inconfort.
+
+### Fait
+
+- **Mains** : les gants (et l'avant-bras) suivent les poignées des manettes ; lampe dans la main
+  droite (sa lumière et son absorption partent de la main) ; mains suivies : la poignée du Quest
+  sert de pose, poing fermé = « tenir ». Pas de modèles de manettes téléchargés (aucun CDN).
+- **Nage par gestes** (`src/xr/swimGestures.js`, testé) : poignée tenue, la vitesse de la main
+  (repère du joueur, sans son déplacement) pousse en sens inverse ; plafond 2,6 m/s² ; sauts de
+  suivi ignorés ; l'effort fait respirer plus fort. Réglage « Nage : sticks seulement ».
+- **Ordinateur au poignet** : au poignet gauche ; tourné vers les yeux à moins de 45 cm, il
+  grossit ×1,6 (lisible sans gros plan).
+- **Menus dans l'espace** (`src/xr/vrMenu.js`) : l'écran HTML affiché (pause, bilan, accueil,
+  équipement…) est redessiné sur un panneau à 1,3 m ; rayon de visée sur chaque manette, gâchette =
+  clic du vrai bouton. Y ouvre / ferme la pause. Réglages VR sur la pause. Carnet et écran
+  Réglages complet : pas en VR.
+- **Confort** : rotation par paliers par défaut, **autour de la tête** (pas du centre de l'espace
+  de jeu) ; vignettage réglable pendant déplacements et rotation continue (anneau à 1 m, sans
+  post-traitement) ; houle réduite ; pas de tangage du rig ; pas de bascule à la mise à l'eau ;
+  cadre du masque masqué en VR (trop près des yeux en stéréo). Jeu en pause quand un panneau est ouvert.
+- **Boutons** : A lampe, B photo, X scooter, Y pause.
+- **Qualité VR** : résolution par œil réglable (80 % par défaut, appliquée à l'entrée en VR),
+  fovéation maximale, qualité auto plafonnée à « Moyenne » sur Quest ; compteur d'images dans le
+  casque (réglage, ou `?debug=1`) : img/s réelles, pire image, résolution.
+- **Banc d'essai** : `tools/vr.mjs` + `tools/vrcheck.mjs` (Quest 3 émulé par IWER, Meta, MIT ;
+  dépendances gl-matrix MIT et webxr-layers-polyfill Apache-2.0 ; outils seulement, jamais servis).
+
+### Vérifié (émulateur, pas casque)
+
+`node tools/vrcheck.mjs` : session (repli WebGL, l'émulateur n'a pas `XRGPUBinding`), gants sur les
+manettes, lampe en main, brasse → avance (~1,4–2,3 m sur trois brasses), main ouverte sans effet,
+paliers de 30° autour de la tête, vignettage, ordinateur qui grossit, pause par Y, réglage changé
+au rayon, « Reprendre », bilan en panneau, compteur, 0 erreur de console.
+
+### Non vérifié (à faire sur le Quest 3, par l'utilisateur)
+
+- **72 images/s** et **20 minutes sans inconfort** : non mesurés (aucun casque ici).
+- Chemin WebGPU en XR (le Quest accepte `"webgpu"` ; l'émulateur passe toujours par WebGL).
+- Orientation exacte des gants sur les vraies manettes, réglage du gain de la brasse.
+- Mains suivies (sans manettes).
+- Fondus noirs (DOM) invisibles en VR : la fin de plongée passe directement au bilan.
 
 ## Journal
 
@@ -513,8 +557,8 @@ Mesuré en jeu réel (pas figé), 1080p, navigateur sans écran sur l'Intel HD 6
 - 2026-12-19 : phase 4, Hawaï terminé et validé.
 - 2026-12-19 : phase 4, Nosy Be terminé et validé ; phase 4 validée.
 - 2026-12-19 : phase 5 terminée et validée ; jeu en ligne sur https://ianel.github.io/grand-bleu/.
+- 2026-12-19 : phase 6 (VR complète) terminée ; vérifiée en émulateur, en attente du test sur Quest 3.
 
 ## Prochaine étape
 
-Validation de la phase 5 par l'utilisateur. Ensuite : phase 6, VR complète (le Quest 3 peut
-ouvrir directement https://ianel.github.io/grand-bleu/, HTTPS suffit pour WebXR).
+Validation de la phase 6 sur Quest 3 par l'utilisateur. C'est la dernière phase de la spécification.

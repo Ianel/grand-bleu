@@ -54,7 +54,9 @@ src/fauna/            boidsCore, animalBrain (JS pur), boids.worker.js, fishGeom
                       mammalModels (dauphin, phoque)
 src/worlds/           great-barrier-reef.js, caribbean.js, hawaii.js, nosy-be.js (config, fiches), catalog.js (menu)
 src/audio/            audioEngine, ambience (houle), breathing, spatial (sons localisés HRTF)
-src/xr/               session (bouton VR + repli WebGL), controllers
+src/xr/               session (bouton VR + repli WebGL), controllers (boutons), vrRig (mains sur les
+                      manettes, nage par gestes), swimGestures (JS pur, testé), comfort (vignettage),
+                      vrMenu (écrans HTML redessinés en panneaux), fpsMeter
 tests/                tests `node --test` (logique pure)
 tools/                serve.mjs, shots.mjs, bench.mjs, controls.mjs, explore.mjs, loop.mjs, settings.mjs
                       (Playwright, dev), dist.mjs (dossier à mettre en ligne)
@@ -74,6 +76,7 @@ node tools/loop.mjs [webgpu|webgl|all]              # boucle complète accueil �
 node tools/settings.mjs [webgpu|webgl]              # écran Réglages dans le vrai jeu
 node tools/fps.mjs [webgpu|webgl] [qualité]         # img/s et échelle dynamique en jeu réel
 node tools/dist.mjs                                 # dist/ à mettre en ligne (hébergement statique)
+node tools/vrcheck.mjs                              # VR dans un Quest 3 émulé (IWER, dev seulement)
 ```
 
 URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=x,y,z`,
@@ -139,3 +142,9 @@ URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=
   le libère. Les libellés de touches passent par `navigator.keyboard.getLayoutMap()` (AZERTY).
 - `PointLight.colorNode` est une couleur (× atténuation de distance) : l'intensité y est portée
   (`lightSpots.js`), avec l'absorption lumière → objet.
+- VR émulée (`tools/vr.mjs`, IWER) : espace de référence « local » (origine à la tête, pas au sol) ;
+  son framebuffer XR est `null`, corrigé dans l'outil seulement. Le vrai Quest reste à tester.
+- VR : les manettes (`getController`, `getControllerGrip`) doivent exister **avant** `setSession`,
+  sinon leur connexion n'est pas annoncée (`onBeforeStart` dans `session.js`).
+- Menus VR : `vrMenu.js` relit l'écran HTML visible et clique le vrai bouton : un nouvel écran
+  marche en VR sans code en plus (sauf carnet et réglages complets, exclus).
