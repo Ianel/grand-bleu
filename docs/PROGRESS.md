@@ -298,7 +298,7 @@ départ de la Grande Barrière (78 appels), après allègement de cette forêt.
 - Les points blancs de la raie ne se voient que de près.
 - Non testé : à l'écran, Quest 3.
 
-## Phase 4 — mondes : Hawaï terminé, en attente de validation (Nosy Be ensuite)
+## Phase 4 — mondes : Hawaï validé par l'utilisateur le 2026-12-19 (Nosy Be ensuite)
 
 ### Ce qui a été fait (Hawaï, côte de Kona)
 
@@ -377,7 +377,7 @@ conservée.
   espèces, photo, carnet IndexedDB) terminée.
 - 2026-12-19 : bateau ajouté sur la carte (position, cap, distance) ; phase 3 validée.
 - 2026-12-19 : phase 4, Caraïbes terminées et validées.
-- 2026-12-19 : phase 4, Hawaï terminé, en attente de validation.
+- 2026-12-19 : phase 4, Hawaï terminé et validé.
 
 ## Prochaine étape
 
