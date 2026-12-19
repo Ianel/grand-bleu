@@ -33,8 +33,144 @@ canvas#scene {
 
 .panel {
 	max-width: 440px;
+	max-height: 92vh;
+	overflow: auto;
 	padding: 32px 36px;
 	text-align: center;
+}
+
+.panel.wide {
+	max-width: 720px;
+}
+
+.panel[hidden] {
+	display: none;
+}
+
+h2 {
+	margin: 0 0 16px;
+	font-weight: 300;
+	font-size: 26px;
+	letter-spacing: 0.04em;
+}
+
+.buttons.column {
+	flex-direction: column;
+	align-items: center;
+}
+
+.buttons.column .btn {
+	min-width: 220px;
+}
+
+.status {
+	min-height: 1.4em;
+	font-size: 13px;
+	opacity: 0.75;
+}
+
+.help {
+	margin-top: 10px;
+	font-size: 13px;
+	opacity: 0.85;
+}
+
+.help summary {
+	cursor: pointer;
+	margin-bottom: 8px;
+}
+
+.cards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	margin-bottom: 18px;
+}
+
+.card, .opt {
+	font: inherit;
+	color: inherit;
+	text-align: left;
+	background: rgba(255, 255, 255, 0.06);
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	border-radius: 12px;
+	padding: 12px 14px;
+	cursor: pointer;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.card span, .opt span {
+	font-size: 13px;
+	opacity: 0.75;
+}
+
+.card em {
+	font-size: 12px;
+	opacity: 0.6;
+}
+
+.card:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.card:not(:disabled):hover, .opt:hover {
+	background: rgba(150, 220, 245, 0.18);
+}
+
+.choice {
+	border: 0;
+	padding: 0;
+	margin: 0 0 14px;
+	display: flex;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.choice legend {
+	font-size: 13px;
+	opacity: 0.7;
+	margin-bottom: 6px;
+	text-align: left;
+}
+
+.choice .opt {
+	flex: 1;
+	min-width: 150px;
+}
+
+.opt.selected {
+	background: rgba(120, 200, 230, 0.28);
+	border-color: rgba(150, 220, 245, 0.8);
+}
+
+.warning {
+	font-size: 18px;
+}
+
+.small {
+	font-size: 13px;
+	opacity: 0.75;
+}
+
+.stats {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 5px 18px;
+	text-align: left;
+	margin: 0 auto 10px;
+	width: fit-content;
+	max-width: 100%;
+}
+
+.stats dt {
+	opacity: 0.7;
+}
+
+.stats dd {
+	margin: 0;
 }
 
 h1 {
@@ -47,12 +183,6 @@ h1 {
 .subtitle {
 	margin: 4px 0 18px;
 	opacity: 0.7;
-}
-
-#status {
-	min-height: 1.4em;
-	font-size: 13px;
-	opacity: 0.75;
 }
 
 .buttons {
@@ -181,4 +311,14 @@ h1 {
 }
 #map .map-pos {
 	text-align: right;
+}
+
+/* Fondu au noir (panne d'air). */
+#fade {
+	position: fixed;
+	inset: 0;
+	background: #000;
+	opacity: 0;
+	pointer-events: none;
+	z-index: 12;
 }

@@ -23,7 +23,9 @@ export function readParams( search = location.search ) {
 		lamp: q.get( 'lamp' ) === '1',
 		autostart: q.get( 'autostart' ) === '1',
 		assist: q.get( 'assist' ) !== '0',              // flottabilité assistée (désactivable)
-		xr: q.get( 'xr' ) === 'webgl' ? 'webgl' : 'auto'  // backend forcé pour la VR
+		xr: q.get( 'xr' ) === 'webgl' ? 'webgl' : 'auto', // backend forcé pour la VR
+		mode: q.get( 'mode' ) === 'realistic' ? 'realistic' : null,  // avec autostart
+		suit: q.get( 'suit' ) === '0' ? false : null                  // avec autostart : sans combinaison
 	};
 
 }

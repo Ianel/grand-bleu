@@ -27,7 +27,7 @@ for ( const backend of backends ) {
 	page.on( 'console', ( m ) => { if ( m.type() === 'error' ) errors.push( m.text() ); } );
 	page.on( 'pageerror', ( e ) => errors.push( e.message ) );
 	await page.goto( `http://127.0.0.1:${PORT}/?debug=1&quality=low&pos=0,-4,-300&look=180,0` + ( backend === 'webgl' ? '&backend=webgl' : '' ) );
-	await page.waitForFunction( () => window.__ready === true || /Erreur/.test( document.getElementById( 'status' )?.textContent || '' ), null, { timeout: 90000 } );
+	await page.waitForFunction( () => window.__ready === true || /Erreur/.test( document.querySelector( '.status' )?.textContent || '' ), null, { timeout: 90000 } );
 
 	const state = () => page.evaluate( () => {
 
@@ -67,12 +67,17 @@ for ( const backend of backends ) {
 	check( 'écran d\'accueil affiché, commandes inactives', s0.overlay && ! s0.enabled );
 	await hold( [ 'KeyW' ], 600 );
 	let s1 = await state();
-	check( 'Z/W sans effet avant « Plonger »', moved( s0, s1 ) < 0.05, `${moved( s0, s1 ).toFixed( 2 )} m` );
+	check( 'Z/W sans effet sur l\'accueil', moved( s0, s1 ) < 0.05, `${moved( s0, s1 ).toFixed( 2 )} m` );
 
-	await page.click( '#start' );
+	// Accueil → monde → équipement → avertissement (premier lancement) → mise à l'eau.
+	await page.getByRole( 'button', { name: 'Nouvelle plongée' } ).click();
+	await page.getByRole( 'button', { name: /Grande Barrière/ } ).click();
+	await page.getByRole( 'button', { name: 'Se mettre à l\'eau' } ).click();
+	const warn = page.getByRole( 'button', { name: 'J\'ai compris' } );
+	if ( await warn.isVisible() ) await warn.click();
 	await page.waitForTimeout( 500 );
 	s0 = await state();
-	check( 'clic sur « Plonger » : jeu actif', ! s0.overlay && s0.enabled, s0.locked ? 'pointeur capturé' : 'pointeur non capturé (regard au glisser)' );
+	check( 'écrans jusqu\'à « Se mettre à l\'eau » : jeu actif', ! s0.overlay && s0.enabled, s0.locked ? 'pointeur capturé' : 'pointeur non capturé (regard au glisser)' );
 
 	const move = async ( name, keys, fn, min ) => {
 
@@ -158,8 +163,9 @@ for ( const backend of backends ) {
 	}
 
 	// Regard : glisser avec le bouton gauche (ou mouvement si le pointeur est capturé).
+	await page.mouse.move( 640, 360 ); // placement (compte comme un regard si le pointeur est capturé)
+	await page.waitForTimeout( 100 );
 	c = await state();
-	await page.mouse.move( 640, 360 );
 	await page.mouse.down();
 	for ( let i = 1; i <= 10; i ++ ) await page.mouse.move( 640 + i * 20, 360 + i * 8 );
 	await page.mouse.up();
@@ -175,11 +181,10 @@ for ( const backend of backends ) {
 	const p0 = await state();
 	await hold( [ 'KeyW' ], 600 );
 	check( 'pause : plongeur figé, Z/W sans effet', moved( p0, await state() ) < 0.01 );
-	const label = await page.textContent( '#start' );
-	await page.click( '#start' );
+	await page.getByRole( 'button', { name: 'Reprendre' } ).click();
 	await page.waitForTimeout( 300 );
 	d = await state();
-	check( `« ${label} » : reprise`, ! d.overlay && d.enabled );
+	check( '« Reprendre » : reprise', ! d.overlay && d.enabled );
 	await move( 'Z / W après reprise', [ 'KeyW' ], along, 0.3 );
 
 	check( 'aucune erreur de console', errors.length === 0, errors.slice( 0, 3 ).join( ' | ' ) );

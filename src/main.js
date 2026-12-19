@@ -1,187 +1,95 @@
-// Démarrage du jeu : assemble le moteur, l'eau, le monde, le plongeur, la faune et le son.
+// Démarrage : écrans, chargement du monde en arrière-plan, puis boucle de plongée
+// (accueil → monde → équipement → mise à l'eau → plongée → retour à bord → bilan).
 
 import * as THREE from 'three/webgpu';
 import { readParams } from './core/params.js';
 import { Engine } from './core/engine.js';
 import { Loop } from './core/loop.js';
 import { Input } from './core/input.js';
-import { QUALITY, pickQuality, DynamicScale } from './core/quality.js';
+import { DynamicScale } from './core/quality.js';
 import { createDebugPanel } from './core/debug.js';
-import { applyWorldWater, setTimeOfDay, installWater } from './ocean/waterMedium.js';
-import { createCaustics } from './ocean/caustics.js';
-import { createLighting } from './ocean/lighting.js';
-import { createSurface } from './ocean/surface.js';
-import { createParticles } from './ocean/particles.js';
-import { createLightShafts } from './ocean/lightShafts.js';
-import { applyWorldSurge } from './ocean/currents.js';
-import { createHeightfield } from './world/heightfield.js';
-import { createZones } from './world/zones.js';
-import { createFeatures } from './world/features.js';
-import { createResidents } from './fauna/residents.js';
-import { createAnimals } from './fauna/animals.js';
-import { floraWarmupMeshes } from './world/flora.js';
-import { loadAssets } from './world/assets.js';
-import { createBoat } from './world/boat.js';
-import { createSchools } from './fauna/schools.js';
+import { setTimeOfDay } from './ocean/waterMedium.js';
+import { buildWorld } from './game/world.js';
+import { createGameSound } from './game/sound.js';
+import { createDive } from './game/dive.js';
 import { createController } from './player/controller.js';
 import { createBreathing, updateBreathing } from './player/breathing.js';
-import { createBubbles } from './player/bubbles.js';
-import { AudioEngine } from './audio/audioEngine.js';
-import { createBreathingSound } from './audio/breathing.js';
-import { createAmbience } from './audio/ambience.js';
-import { createSpatialSound } from './audio/spatial.js';
 import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
-import { createMenus } from './ui/menus.js';
+import { createScreens } from './ui/screens.js';
 import { createToast } from './ui/toast.js';
-import { createMap } from './ui/map.js';
+import { CATALOG } from './worlds/catalog.js';
 
-const WORLDS = [ 'great-barrier-reef' ];
 const params = readParams();
-const menus = createMenus();
+const screens = createScreens( { worlds: CATALOG } );
+const toast = createToast();
+const fadeEl = document.createElement( 'div' );
+fadeEl.id = 'fade';
+document.body.appendChild( fadeEl );
+const fade = ( v ) => { fadeEl.style.opacity = v; };
 
-addEventListener( 'error', ( e ) => menus.status( 'Erreur : ' + e.message ) );
-addEventListener( 'unhandledrejection', ( e ) => menus.status( 'Erreur : ' + ( e.reason && e.reason.message || e.reason ) ) );
+addEventListener( 'error', ( e ) => screens.status( 'Erreur : ' + e.message ) );
+addEventListener( 'unhandledrejection', ( e ) => screens.status( 'Erreur : ' + ( e.reason && e.reason.message || e.reason ) ) );
 
 async function main() {
 
-	const worldId = WORLDS.includes( params.world ) ? params.world : WORLDS[ 0 ];
+	const available = CATALOG.filter( ( w ) => w.available ).map( ( w ) => w.id );
+	const worldId = available.includes( params.world ) ? params.world : available[ 0 ];
 	if ( worldId !== params.world ) console.warn( `Monde inconnu « ${params.world} », chargement de ${worldId}.` );
 	const worldUrl = new URL( `./worlds/${worldId}.js`, import.meta.url ).href;
 	const world = ( await import( worldUrl ) ).default;
 
-	menus.status( 'Initialisation du rendu…' );
+	screens.status( 'Initialisation du rendu…' );
 	const engine = await new Engine( { container: document.body, forceWebGL: params.backend === 'webgl' } ).init();
 	const { scene, camera, playerRig } = engine;
 	console.info( `Grand Bleu : backend ${engine.backendName}` );
 
-	// --- Eau et lumière ---
-	applyWorldWater( world.water );
-	applyWorldSurge( world.water.surge );
-	setTimeOfDay( world.light, params.time );
-	installWater( scene );
-	let caustics = createCaustics();
-	const lighting = createLighting( { scene, camera, caustics } );
-	const surface = createSurface( { amplitude: world.water.waveHeight } );
-	scene.add( surface.mesh );
-
-	// --- Relief et flore : zones de 64 m générées en worker ---
-	const hf = createHeightfield( world.terrain, world.seed );
 	const sp = world.spawn;
 	const p0 = params.pos || [ sp.x, sp.y, sp.z ];
 	const look = params.look || [ sp.yaw, sp.pitch ];
-	const residents = createResidents( world.residents || [] );
-	// Modèles externes du manifeste (s'il y en a) avant la construction des premières zones.
-	menus.status( 'Dessin de la carte…' );
-	const map = createMap( world, hf );
-	const replaced = await loadAssets();
-	if ( replaced.length ) console.info( 'Modèles chargés :', replaced.join( ', ' ) );
-	const zones = createZones( {
-		scene, world, visibility: world.water.visibility,
-		density: QUALITY[ params.quality || 'medium' ].coralDensity,
-		workerUrl: new URL( './world/zone.worker.js', import.meta.url ),
-		onBuilt: ( z ) => residents.attach( z ),
-		onDispose: ( z ) => residents.detach( z )
-	} );
-	const features = createFeatures( world.features || [], hf, world.seed );
-	scene.add( features.group );
-	zones.extraColliders = features.colliders;
-	menus.status( 'Génération du récif…' );
-	await zones.preload( p0[ 0 ], p0[ 2 ], world.water.visibility * 1.6 );
+	const W = await buildWorld( { engine, world, worldUrl, params, status: screens.status, p0, look } );
+	const { hf, zones, features, residents, map, lighting, surface, particles, bubbles, boat, schools, animals } = W;
 
 	// --- Joueur ---
 	const loop = new Loop( engine, { freeze: params.freeze } );
 	const input = new Input( document.body );
 	const xr = { isPresenting: () => engine.renderer.xr.isPresenting };
 	const camPos = new THREE.Vector3();
-
-	// --- Choix de la qualité : courte mesure, ou ?quality= ---
-	let qualityKey = params.quality;
-	if ( ! qualityKey ) {
-
-		menus.status( 'Mesure des performances…' );
-		qualityKey = pickQuality( await measure( engine, { x: p0[ 0 ], y: p0[ 1 ], z: p0[ 2 ], yaw: look[ 0 ] } ) );
-
-	}
-
-	const Q = QUALITY[ qualityKey ];
-	engine.basePixelRatio = Math.min( devicePixelRatio, Q.maxPixelRatio );
-	engine.setRenderScale( 1 );
-	if ( Q.chromatic ) {
-
-		caustics = createCaustics( { chromatic: true } );
-		lighting.setCaustics( caustics );
-
-	}
-
-	// --- Contenu dépendant de la qualité ---
-	if ( Q.coralDensity !== QUALITY[ params.quality || 'medium' ].coralDensity ) zones.setDensity( Q.coralDensity );
-	residents.fishScale = Q.fish;
 	const controller = createController( { rig: playerRig, camera, hf, colliders: zones, bounds: world.bounds, assist: params.assist, xr } );
 	controller.setPose( p0[ 0 ], Math.max( Math.min( p0[ 1 ], 0.1 ), hf.height( p0[ 0 ], p0[ 2 ] ) + 0.8 ), p0[ 2 ], look[ 0 ], look[ 1 ] );
-
-	const particles = createParticles( { count: Q.particles, lighting } );
-	scene.add( particles.mesh );
-	const shafts = createLightShafts( { count: Q.shafts } );
-	scene.add( shafts.mesh );
-	const bubbles = createBubbles( { lighting } );
-	scene.add( bubbles.mesh );
-	const boat = createBoat( world, world.water.waveHeight );
-	scene.add( boat.group, boat.coast );
-	const schools = createSchools( world, hf, { fishScale: Q.fish, freeze: params.freeze, worldModuleUrl: worldUrl,
-		player: { x: playerRig.position.x, y: playerRig.position.y, z: playerRig.position.z,
-			fx: - Math.sin( playerRig.rotation.y ), fz: - Math.cos( playerRig.rotation.y ), speed: 0, lamp: 0 } } );
-	scene.add( schools.group );
-	const animals = createAnimals( world, hf, { freeze: params.freeze } );
-	scene.add( animals.group );
 	lighting.setLamp( params.lamp || params.time === 'night' );
-
-	// Compilation de tous les shaders (flore, poissons sédentaires) avant de jouer : sinon la
-	// première zone qui contient une nouvelle espèce provoquerait une saccade.
-	menus.status( 'Préparation des shaders…' );
-	const warm = new THREE.Group();
-	warm.add( ...floraWarmupMeshes( world.seed ), ...residents.warmupMeshes() );
-	warm.position.copy( playerRig.position );
-	scene.add( warm );
-	await engine.renderer.compileAsync( scene, camera );
-	warm.removeFromParent();
-	for ( const m of warm.children ) {
-
-		if ( m.geometry.attributes.home ) { for ( const k of Object.keys( m.geometry.attributes ) ) if ( k !== 'home' ) m.geometry.deleteAttribute( k ); m.geometry.dispose(); }
-		m.dispose();
-
-	}
+	await W.warmup();
 
 	// --- Respiration, bulles, son ---
 	const breathing = createBreathing();
-	const audio = new AudioEngine();
-	let breathSound = null, ambience = null, spatial = null;
-	const earFwd = new THREE.Vector3(), earUp = new THREE.Vector3(), earQuat = new THREE.Quaternion();
+	const sound = createGameSound( W );
 	breathing.onPhase = ( phase, duration ) => {
 
 		if ( phase === 'exhale' && playerRig.position.y < - 0.3 ) bubbles.exhale( 14 + Math.round( breathing.effort * 14 ), duration );
-		if ( breathSound ) breathSound.onPhase( phase, duration );
+		if ( sound.breath ) sound.breath.onPhase( phase, duration );
 
 	};
 
+	const dive = createDive( { engine, controller, W, fade, toast } );
+
 	// --- VR ---
 	const xrControllers = createXRControllers( engine, input.intents );
-	menus.addVRButton( createVRButton( engine, {
+	screens.addVRButton( createVRButton( engine, {
 		forceWebGL: params.xr === 'webgl',
 		onStart: () => {
 
 			input.xrActive = true;
 			controller.state.comfortScale = 0.3; // houle réduite en VR
 			camera.rotation.set( 0, 0, 0 );
-			menus.hide();
-			startAudio();
+			if ( ! dive.state.active ) startDive( screens.choices() );
+			else play();
 
 		},
 		onEnd: () => {
 
 			input.xrActive = false;
 			controller.state.comfortScale = 1;
-			menus.show( 'Reprendre' );
+			if ( dive.state.active ) { input.enabled = false; screens.show( 'pause' ); }
 
 		}
 	} ) );
@@ -189,7 +97,7 @@ async function main() {
 	// --- Boucle ---
 	const dyn = new DynamicScale( engine, { enabled: ! params.freeze } );
 	const debug = params.debug ? createDebugPanel( engine, () => ( {
-		quality: qualityKey, scale: engine.renderScale.toFixed( 2 ),
+		quality: W.qualityKey, scale: engine.renderScale.toFixed( 2 ),
 		pos: `${playerRig.position.x.toFixed( 1 )}, ${playerRig.position.y.toFixed( 1 )}, ${playerRig.position.z.toFixed( 1 )}`,
 		depth: controller.state.depth.toFixed( 1 ), speed: controller.state.speed.toFixed( 2 ),
 		buoyancy: controller.state.buoyancy.toFixed( 1 ), bcd: ( controller.state.diver.bcdGas * 1000 ).toFixed( 1 ),
@@ -197,22 +105,20 @@ async function main() {
 		heap: performance.memory ? Math.round( performance.memory.usedJSHeapSize / 1048576 ) : 0
 	} ) ) : null;
 
-	const toast = createToast();
 	let lastBcd = 0;
-	const LATER = { interact: 'Interagir', photo: 'Appareil photo', scooter: 'Scooter', computer: 'Ordinateur de plongée', logbook: 'Carnet' };
-	// Retour visuel des commandes (et annonce de celles prévues en phase 3).
+	const LATER = { photo: 'Appareil photo', scooter: 'Scooter', computer: 'Ordinateur de plongée', logbook: 'Carnet' };
+	// Retour visuel des commandes (et annonce de celles pas encore prêtes).
 	function feedback( intents ) {
 
 		if ( intents.bcd !== lastBcd && intents.bcd !== 0 ) toast( intents.bcd > 0 ? 'Gilet : gonflage' : 'Gilet : purge' );
 		lastBcd = intents.bcd;
-		for ( const k in LATER ) if ( intents.pressed[ k ] ) toast( `${LATER[ k ]} : prévu en phase 3` );
+		for ( const k in LATER ) if ( intents.pressed[ k ] ) toast( `${LATER[ k ]} : bientôt` );
 
 	}
 
 	// Lieux nommés : annoncés discrètement à la première visite.
 	let coralWarn = 0; // rappel « ne pas toucher le corail » au plus toutes les 90 s
 	const visited = new Set();
-	let hintShown = false;
 	let poiTimer = 0;
 	function announce( dt ) {
 
@@ -223,8 +129,9 @@ async function main() {
 		for ( let i = 0; i < pois.length; i ++ ) {
 
 			const p = pois[ i ];
-			if ( visited.has( p.id ) ) continue;
-			if ( Math.hypot( p.x - camPos.x, p.z - camPos.z ) < 18 ) { visited.add( p.id ); toast( p.name, 3000 ); }
+			if ( Math.hypot( p.x - camPos.x, p.z - camPos.z ) >= 18 ) continue;
+			if ( ! visited.has( p.id ) ) { visited.add( p.id ); toast( p.name, 3000 ); }
+			dive.visit( p.id );
 
 		}
 
@@ -232,29 +139,30 @@ async function main() {
 
 	const playerInfo = { x: 0, y: 0, z: 0, fx: 0, fz: - 1, speed: 0, lamp: 0, noise: 0 };
 	const camDir = new THREE.Vector3();
-	let audioTimer = 0;
 	loop.add( { update( dt, t ) {
 
 		const intents = input.poll();
 		if ( input.xrActive ) xrControllers.update();
-		if ( intents.pressed.lamp ) {
+		const free = ( input.enabled || input.xrActive ) && ! dive.busy;
+		if ( free && intents.pressed.lamp ) {
 
 			lighting.toggleLamp();
 			toast( lighting.state.lampOn ? 'Lampe allumée' : 'Lampe éteinte' );
 
 		}
 
-		feedback( intents );
+		if ( free ) feedback( intents );
 		if ( intents.pressed.map && ! input.xrActive ) map.toggle( playerInfo, visited );
 
-		// Accueil et pause : le plongeur est figé (le monde continue de vivre derrière le menu).
-		const pdt = input.enabled || input.xrActive ? dt : 0;
+		// Menus et mise à l'eau : le plongeur ne nage pas (le monde continue de vivre).
+		const pdt = free ? dt : 0;
 		breathing.effort = controller.state.effort;
-		if ( pdt > 0 ) updateBreathing( breathing, pdt );
-		controller.update( pdt, t, intents, breathing.lung );
+		if ( input.enabled || input.xrActive ) updateBreathing( breathing, dt );
+		if ( dive.state.entry === 0 ) controller.update( pdt, t, intents, breathing.lung );
+		camera.getWorldPosition( camPos );
+		if ( input.enabled || input.xrActive ) dive.update( dt, intents, camPos );
 		input.consume();
 
-		camera.getWorldPosition( camPos );
 		surface.update( camPos );
 		lighting.update();
 		zones.update( camPos, dt );
@@ -276,23 +184,7 @@ async function main() {
 		playerInfo.noise = controller.state.effort;
 		schools.update( dt, playerInfo );
 		animals.update( dt, playerInfo, world.water.visibility * 1.6 );
-
-		audioTimer += dt;
-		if ( ambience && audioTimer > 0.1 ) {
-
-			audioTimer = 0;
-			audio.setUnderwater( camPos.y < 0 );
-			ambience.update( Math.max( 0, - camPos.y ) );
-
-		}
-
-		if ( spatial ) {
-
-			camera.getWorldDirection( earFwd );
-			earUp.set( 0, 1, 0 ).applyQuaternion( camera.getWorldQuaternion( earQuat ) );
-			spatial.update( dt, camPos, earFwd, earUp, camPos.y < 0 );
-
-		}
+		sound.update( dt, camPos, camera );
 
 	} } );
 	loop.onFrame = ( dt, ms ) => {
@@ -303,88 +195,66 @@ async function main() {
 	};
 	await loop.start();
 
-	async function startAudio() {
-
-		if ( ambience ) return audio.start();
-		try {
-
-			await audio.start();
-			breathSound = createBreathingSound( audio );
-			ambience = createAmbience( audio );
-			spatial = createSpatialSound( audio, {
-				sounds: world.sounds, seed: world.seed, height: hf.height, sandiness: hf.sandiness,
-				followers: Object.fromEntries( ( world.sounds || [] ).filter( ( s ) => s.follow )
-					.map( ( s ) => [ s.follow, ( out ) => schools.positionOf( s.follow, out ) ] ) )
-			} );
-
-		} catch ( e ) {
-
-			console.warn( 'Son indisponible :', e );
-
-		}
-
-	}
-
+	// --- Déroulé ---
 	function play() {
 
-		menus.hide();
+		screens.hide();
 		input.enabled = true;
 		input.lock();
-		startAudio();
-		if ( ! hintShown ) { hintShown = true; setTimeout( () => toast( 'M : carte du récif', 3000 ), 2500 ); }
+		sound.start();
 
 	}
+
+	let hintShown = false;
+	function startDive( choices ) {
+
+		setTimeOfDay( world.light, choices.time );
+		lighting.setLamp( choices.time === 'night' );
+		map.hide();
+		dive.begin( choices, { pos: params.pos, look: params.look } );
+		play();
+		if ( ! hintShown ) { hintShown = true; setTimeout( () => toast( 'M : carte du récif', 3000 ), ( params.pos ? 0 : 2600 ) + 2500 ); }
+
+	}
+
+	dive.state.onEnd = ( r ) => {
+
+		input.enabled = false;
+		if ( document.pointerLockElement ) document.exitPointerLock();
+		map.hide();
+		const names = new Map( ( world.pois || [] ).map( ( p ) => [ p.id, p.name ] ) );
+		screens.debrief( r, { poiNames: r.pois.map( ( id ) => names.get( id ) ), speciesNames: [], newSpecies: 0 } );
+		fade( 0 );
+
+	};
 
 	input.onPause = () => {
 
 		input.enabled = false;
-		menus.show( 'Reprendre' );
+		screens.show( dive.state.active ? 'pause' : 'home' );
 
 	};
-	menus.onStart( play );
-	menus.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ qualityKey ]}` );
-	menus.ready();
-	if ( params.autostart ) { menus.hide(); input.enabled = true; }
-	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio, map, controller, hf, THREE, lighting, input, schools };
+	screens.on( 'dive', startDive );
+	screens.on( 'resume', play );
+	screens.on( 'end', () => dive.end( 'quit' ) );
+	screens.on( 'logbook', () => toast( 'Carnet : bientôt' ) );
+	screens.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ W.qualityKey ]}` );
+	screens.setReady( true );
+	if ( params.autostart ) {
+
+		const c = screens.choices();
+		startDive( { ...c, mode: params.mode || 'relax', wetsuit: params.suit ?? true, time: params.time } );
+
+	}
+
+	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio: sound.audio, map, controller, hf, THREE, lighting, input, schools, dive, screens };
 	window.__ready = true; // lu par tools/shots.mjs
-
-}
-
-/** Mesure courte (≈ 1,5 s) de la durée d'image, vue depuis le point de départ. */
-function measure( engine, sp ) {
-
-	return new Promise( ( resolve ) => {
-
-		const { renderer, scene, camera, playerRig } = engine;
-		playerRig.position.set( sp.x, sp.y, sp.z );
-		playerRig.rotation.set( 0, THREE.MathUtils.degToRad( sp.yaw ), 0 );
-		const times = [];
-		let last = 0;
-		renderer.setAnimationLoop( () => {
-
-			const now = performance.now();
-			if ( last ) times.push( now - last );
-			last = now;
-			renderer.render( scene, camera );
-			if ( times.length >= 60 ) {
-
-				renderer.setAnimationLoop( null );
-				const kept = times.slice( 20 ).sort( ( a, b ) => a - b );
-				const median = kept[ Math.floor( kept.length / 2 ) ];
-				console.info( `Mesure de qualité : médiane ${median.toFixed( 1 )} ms` );
-				resolve( median );
-
-			}
-
-		} );
-
-	} );
 
 }
 
 main().catch( ( e ) => {
 
 	console.error( e );
-	menus.status( 'Erreur au démarrage : ' + e.message );
+	screens.status( 'Erreur au démarrage : ' + e.message );
 
 } );
