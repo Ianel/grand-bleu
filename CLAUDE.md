@@ -37,13 +37,17 @@ src/player/           controller (nage), buoyancy (forces), breathing, bubbles
 src/ui/               menus, style.css
 src/ocean/            absorption (JS pur), waterMedium (TSL), lighting, surface, caustics,
                       lightShafts, particles, currents (houle)
-src/world/            noise, terrain, coralGeometry, floraGeometry, scatter, boat
-src/fauna/            boidsCore (JS pur), boids.worker.js, fishGeometry, schools
+src/world/            noise, heightfield, terrainMesh, placement, floraTypes (JS pur, testés),
+                      zone.worker.js, zones (chargement par zones de 64 m), flora, terrain,
+                      coralGeometry, floraGeometry, features (arches, surplombs), assets
+                      (manifeste de modèles), boat
+src/fauna/            boidsCore, animalBrain (JS pur), boids.worker.js, fishGeometry, schools,
+                      residents (poissons d'abri, animés en shader), animals, animalModels
 src/worlds/           great-barrier-reef.js (config)
-src/audio/            audioEngine, ambience, breathing
+src/audio/            audioEngine, ambience (houle), breathing, spatial (sons localisés HRTF)
 src/xr/               session (bouton VR + repli WebGL), controllers
 tests/                tests `node --test` (logique pure)
-tools/                serve.mjs, shots.mjs, bench.mjs, controls.mjs (Playwright, dev seulement)
+tools/                serve.mjs, shots.mjs, bench.mjs, controls.mjs, explore.mjs (Playwright, dev)
 docs/                 SPEC.md, PROGRESS.md, ASSETS.md
 ```
 
@@ -55,6 +59,7 @@ node --test "tests/*.test.js"                  # tests unitaires
 node tools/shots.mjs [webgpu|webgl|all] [filtre]   # captures, lance son propre serveur
 node tools/bench.mjs 1920 1080                      # mesures (après cd tools && npm install)
 node tools/controls.mjs [webgpu|webgl|all]          # vérifie chaque commande dans le vrai jeu
+node tools/explore.mjs [minutes] [m/s] [webgpu|webgl] # parcours long : saccades, mémoire
 ```
 
 URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=x,y,z`,
@@ -89,4 +94,8 @@ URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=
 - Chrome sans écran sur cette machine : vrai GPU (ANGLE/Vulkan), mais composition différente.
   Les mesures restent indicatives ; vérifier à l'écran avec `?debug=1`.
 - `tools/serve.mjs` : chemins via `fileURLToPath` (le dossier contient un espace).
+- Monde en zones de 64 m (`src/world/zones.js`) : générées en worker, construites par tranches
+  de ~3 ms ; `geometry.dispose()` libère **tous** les attributs présents, y compris l'index et les
+  attributs partagés : les détacher avant (voir `zones.js`, `residents.js`).
+- Lieux d'intérêt, jardins, pinacles et formes : dérivés de la liste `POIS` du monde.
 - GPU de référence : Intel HD Graphics 620 (Kaby Lake GT2, 24 EU). Très modeste.

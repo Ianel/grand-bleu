@@ -53,6 +53,8 @@ Commandes VR (provisoires) : stick gauche = nager vers le regard ; stick droit =
 
 ## Tests et outils de développement
 
+Parcours long (saccades, mémoire) : `node tools/explore.mjs 30 3` (minutes, m/s).
+
 ```bash
 node --test "tests/*.test.js"
 cd tools && npm install && cd ..     # une fois (Playwright, outils seulement)
