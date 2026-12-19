@@ -166,7 +166,7 @@ qu'en qualité Basse.
   sans peine (vérifié aux touches dans les 5 directions), mais l'endroit est étroit.
 - Toujours pas testé : Quest 3, manette, écran réel.
 
-## Phase 3 — équipement, plongée complète, carnet : terminée, en attente de validation
+## Phase 3 — équipement, plongée complète, carnet : validée par l'utilisateur le 2026-12-19
 
 ### Ce qui a été fait
 
@@ -250,8 +250,11 @@ qu'en qualité Basse.
 - 2026-12-19 : phase 2 (zones, relief, lieux, animaux, son spatialisé, manifeste d'assets, carte) validée.
   Restent à confirmer par l'utilisateur : son à l'oreille, Quest 3, manette, modèles externes à télécharger.
 - 2026-12-19 : phase 3 (déroulé complet, modes, combinaison, corps, ordinateur, scooter, corail,
-  espèces, photo, carnet IndexedDB) terminée, en attente de validation.
+  espèces, photo, carnet IndexedDB) terminée.
+- 2026-12-19 : bateau ajouté sur la carte (position, cap, distance) ; phase 3 validée.
 
 ## Prochaine étape
 
-Validation de la phase 3 par l'utilisateur, puis phase 4 sur demande : Caraïbes, Hawaï, Nosy Be.
+Phase 4 (à lancer sur demande) : Caraïbes, Hawaï, Nosy Be — un monde à la fois, arrêt après
+chacun ; Hawaï inclut la plongée de nuit. Critères : chaque monde se reconnaît sur une seule
+capture ; aucune modification du moteur propre à un monde.
