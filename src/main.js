@@ -18,6 +18,7 @@ import { createHeightfield } from './world/heightfield.js';
 import { createZones } from './world/zones.js';
 import { createFeatures } from './world/features.js';
 import { createResidents } from './fauna/residents.js';
+import { createAnimals } from './fauna/animals.js';
 import { floraWarmupMeshes } from './world/flora.js';
 import { createBoat } from './world/boat.js';
 import { createSchools } from './fauna/schools.js';
@@ -123,6 +124,8 @@ async function main() {
 		player: { x: playerRig.position.x, y: playerRig.position.y, z: playerRig.position.z,
 			fx: - Math.sin( playerRig.rotation.y ), fz: - Math.cos( playerRig.rotation.y ), speed: 0, lamp: 0 } } );
 	scene.add( schools.group );
+	const animals = createAnimals( world, hf, { freeze: params.freeze } );
+	scene.add( animals.group );
 	lighting.setLamp( params.lamp || params.time === 'night' );
 
 	// Compilation de tous les shaders (flore, poissons sédentaires) avant de jouer : sinon la
@@ -198,6 +201,7 @@ async function main() {
 	}
 
 	// Lieux nommés : annoncés discrètement à la première visite.
+	let coralWarn = 0; // rappel « ne pas toucher le corail » au plus toutes les 90 s
 	const visited = new Set();
 	let poiTimer = 0;
 	function announce( dt ) {
@@ -216,7 +220,7 @@ async function main() {
 
 	}
 
-	const playerInfo = { x: 0, y: 0, z: 0, fx: 0, fz: - 1, speed: 0, lamp: 0 };
+	const playerInfo = { x: 0, y: 0, z: 0, fx: 0, fz: - 1, speed: 0, lamp: 0, noise: 0 };
 	const camDir = new THREE.Vector3();
 	let audioTimer = 0;
 	loop.add( { update( dt, t ) {
@@ -245,6 +249,8 @@ async function main() {
 		zones.update( camPos, dt );
 		features.update( camPos, world.water.visibility * 1.6 );
 		announce( dt );
+		if ( controller.state.coralContact && coralWarn <= 0 ) { coralWarn = 90; toast( 'Attention au corail : il est vivant et fragile. Gardez vos distances.', 4000 ); }
+		coralWarn -= dt;
 		residents.update( camPos );
 		particles.update( camera );
 		boat.update( t, camPos.y );
@@ -254,7 +260,9 @@ async function main() {
 		const hl = Math.hypot( camDir.x, camDir.z ) || 1;
 		playerInfo.fx = camDir.x / hl; playerInfo.fz = camDir.z / hl;
 		playerInfo.speed = controller.state.speed; playerInfo.lamp = lighting.state.lampOn ? 1 : 0;
+		playerInfo.noise = controller.state.effort;
 		schools.update( dt, playerInfo );
+		animals.update( dt, playerInfo, world.water.visibility * 1.6 );
 
 		audioTimer += dt;
 		if ( ambience && audioTimer > 0.1 ) {
@@ -310,7 +318,7 @@ async function main() {
 	menus.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ qualityKey ]}` );
 	menus.ready();
 	if ( params.autostart ) { menus.hide(); input.enabled = true; }
-	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, controller, hf, THREE, lighting, input, schools };
+	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, controller, hf, THREE, lighting, input, schools };
 	window.__ready = true; // lu par tools/shots.mjs
 
 }

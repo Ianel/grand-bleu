@@ -3,11 +3,12 @@
 // (elle alterne d'une zone à l'autre) : un appel de dessin par type et par zone.
 
 import * as THREE from 'three/webgpu';
-import { Fn, positionLocal, positionGeometry, clamp } from 'three/tsl';
+import { Fn, positionLocal, positionGeometry, clamp, smoothstep, vec3 } from 'three/tsl';
 import { BUILDERS as CORAL_BUILDERS } from './coralGeometry.js';
 import { FLORA_BUILDERS } from './floraGeometry.js';
 import { TYPES, keepInstance } from './floraTypes.js';
 import { swayOffset } from '../ocean/currents.js';
+import { playerPosition } from '../fauna/residents.js';
 
 const BUILDERS = { ...CORAL_BUILDERS, ...FLORA_BUILDERS };
 export const VARIANTS = 2;
@@ -29,6 +30,19 @@ function material( type ) {
 
 			const flex = clamp( positionGeometry.y, 0, 1.2 ).pow( 2 ).mul( T.sway );
 			return positionLocal.add( swayOffset( positionLocal, flex ) );
+
+		} )();
+
+	}
+
+	if ( type === 'clam' ) {
+
+		// Bénitier : le manteau se rétracte entre les valves quand le plongeur s'approche à moins de 2 m.
+		m.positionNode = Fn( () => {
+
+			const near = smoothstep( 2.2, 1.1, positionLocal.distance( playerPosition ) );
+			const mantle = smoothstep( 0.3, 0.4, positionGeometry.y );
+			return positionLocal.sub( vec3( 0, near.mul( mantle ).mul( 0.14 ), 0 ) );
 
 		} )();
 

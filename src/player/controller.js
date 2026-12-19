@@ -29,6 +29,7 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 	const nrm = [ 0, 0, 0 ];
 	const state = {
 		yaw: 0, pitch: 0, depth: 0, speed: 0, buoyancy: 0, lung: 0, effort: 0,
+		coralContact: false, // vrai pendant l'image où le plongeur heurte un corail vivant (pas la roche)
 		vel, diver, assist, comfortScale: 1
 	};
 	const mass = totalMass( diver ) + 30; // + masse d'eau entraînée
@@ -59,6 +60,7 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 
 	function resolveColliders() {
 
+		state.coralContact = false;
 		if ( ! colliders ) return;
 		const p = rig.position;
 		// Sphères des zones voisines (fournies par le gestionnaire de zones).
@@ -78,6 +80,7 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 				p.x += nx * push; p.y += ny * push; p.z += nz * push;
 				const vn = vel.x * nx + vel.y * ny + vel.z * nz;
 				if ( vn < 0 ) { vel.x -= vn * nx; vel.y -= vn * ny; vel.z -= vn * nz; }
+				if ( vn < - 0.15 && data !== colliders.extraColliders ) state.coralContact = true;
 
 			}
 

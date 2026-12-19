@@ -218,15 +218,29 @@ export default {
 		{ species: 'naso-unicornis', count: 24, length: 0.45, anchor: [ - 20, - 12, 244 ], radius: 22, depth: [ 4, 22 ],
 			behavior: { perception: 3, separation: 0.9, wCoh: 0.3, wAli: 0.6, wWander: 0.2, cruise: 0.4, fear: [ 2, 1.5, 0.5 ] },
 			shape: { height: 0.34, width: 0.12, tail: 1.2 },
-			colors: { back: [ 0.3, 0.33, 0.3 ], body: [ 0.42, 0.46, 0.42 ], belly: [ 0.55, 0.58, 0.55 ], fins: [ 0.25, 0.35, 0.55 ] } },
-		// Requins gris de récif (Carcharhinus amblyrhynchos) : patrouille le long de la paroi.
-		{ species: 'carcharhinus-amblyrhynchos', count: 2, length: 1.7, anchor: [ 0, - 24, 262 ], radius: 35, depth: [ 12, 38 ],
-			behavior: { perception: 4, separation: 3, wCoh: 0, wAli: 0, wHome: 0.35, wWander: 0.6, wFlee: 1.5, cruise: 0.7, maxSpeed: 1.4, minSpeed: 0.45, maxAccel: 0.8, fear: [ 3.5, 0.5, 0 ], drift: 0.5 },
+			colors: { back: [ 0.3, 0.33, 0.3 ], body: [ 0.42, 0.46, 0.42 ], belly: [ 0.55, 0.58, 0.55 ], fins: [ 0.25, 0.35, 0.55 ] } }
+	],
+
+	// Lieux nommés (annoncés en passant) ; les petits lieux sans nom ne sont pas listés.
+	// Animaux remarquables (src/fauna/animalBrain.js) : autour d'un lieu (poi), dans un rayon (m).
+	animals: [
+		{ kind: 'turtle', poi: 'herbier', count: 2, radius: 30, length: 1.0 },
+		{ kind: 'turtle', poi: 'nettoyage', count: 1, radius: 18, length: 0.9 },
+		{ kind: 'turtle', poi: 'benitiers', count: 1, radius: 40, length: 0.85 },
+		{ kind: 'turtle', poi: 'mouillage', count: 1, radius: 35, length: 0.95 },
+		// Napoléon (Cheilinus undulatus) : vert-bleu, bosse frontale, curieux.
+		{ kind: 'napoleon', poi: 'napoleon', count: 1, radius: 30, length: 1.5,
+			shape: { height: 0.4, width: 0.2, rings: 10, radial: 8, tail: 0.9, dorsal: 1.3 },
+			colors: { back: [ 0.12, 0.3, 0.32 ], body: [ 0.2, 0.42, 0.4 ], belly: [ 0.4, 0.5, 0.42 ], fins: [ 0.15, 0.32, 0.3 ] } },
+		// Requins gris de récif (Carcharhinus amblyrhynchos) : patrouillent le long du tombant.
+		{ kind: 'shark', poi: 'surplomb-requins', count: 3, radius: 90, length: 1.6,
+			shape: { height: 0.17, width: 0.15, tail: 1.6, dorsal: 2.2 },
+			colors: { back: [ 0.36, 0.39, 0.42 ], body: [ 0.5, 0.53, 0.56 ], belly: [ 0.9, 0.9, 0.88 ] } },
+		{ kind: 'shark', poi: 'pinacle-large', count: 1, radius: 60, length: 1.7,
 			shape: { height: 0.17, width: 0.15, tail: 1.6, dorsal: 2.2 },
 			colors: { back: [ 0.36, 0.39, 0.42 ], body: [ 0.5, 0.53, 0.56 ], belly: [ 0.9, 0.9, 0.88 ] } }
 	],
 
-	// Lieux nommés (annoncés en passant) ; les petits lieux sans nom ne sont pas listés.
 	pois: POIS.filter( ( p ) => p.name ).map( ( { id, name, x, z } ) => ( { id, name, x, z } ) ),
 	// Arches et surplombs (src/world/features.js).
 	features: POIS.flatMap( ( p ) => p.features || [] ),
