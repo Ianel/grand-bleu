@@ -44,6 +44,7 @@ function smoothMax( a, b, k ) {
 export function createHeightfield( terrainConfig, seed ) {
 
 	const { profile, wall, pinnacles, detail } = terrainConfig;
+	const sandBands = terrainConfig.sandBands || [ [ - 1e9, - 75 ] ];
 	const nWall = createSimplex2( seed + 11 );
 	const nDetail = createSimplex2( seed + 23 );
 	const nSand = createSimplex2( seed + 37 );
@@ -62,8 +63,16 @@ export function createHeightfield( terrainConfig, seed ) {
 
 		const t = wallDistance( x, z );
 		const patches = fbm2( nSand, x * 0.025, z * 0.025, 3 );
-		// Lagon et pied du tombant : sable ; plateau récifal : roche avec poches de sable.
-		const lagoon = 1 - smooth( Math.min( Math.max( ( t + 75 ) / 20, 0 ), 1 ) );
+		// Bandes de sable (lagon…) le long du profil, pied du tombant ; ailleurs roche avec poches de sable.
+		let lagoon = 0;
+		for ( let i = 0; i < sandBands.length; i ++ ) {
+
+			const [ t0, t1 ] = sandBands[ i ];
+			const k = Math.min( smooth( Math.min( Math.max( ( t - t0 ) / 20, 0 ), 1 ) ), smooth( Math.min( Math.max( ( t1 - t ) / 20, 0 ), 1 ) ) );
+			if ( k > lagoon ) lagoon = k;
+
+		}
+
 		const talus = smooth( Math.min( Math.max( ( t - 8 ) / 10, 0 ), 1 ) );
 		const pockets = smooth( Math.min( Math.max( ( patches - 0.15 ) * 3, 0 ), 1 ) );
 		return Math.min( 1, Math.max( lagoon, talus, pockets ) );

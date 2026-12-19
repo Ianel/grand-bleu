@@ -1,6 +1,6 @@
 // Flore complémentaire procédurale : coraux mous, anémones, bénitiers, herbiers.
 // Mêmes conventions que coralGeometry.js : base en y = 0, hauteur ≈ 1 au plus,
-// couleur par sommet = nuance, couleur de l'espèce = couleur d'instance.
+// couleur par sommet = nuance, couleur de l'espèce = couleur d'instance. low : version allégée.
 
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -46,13 +46,13 @@ function tube( a, b, r0, r1, radial ) {
 }
 
 /** Corail cuir (Sarcophyton) : pied épais, chapeau plissé. Affiché double face. */
-export function leatherCoral( seed ) {
+export function leatherCoral( seed, low = false ) {
 
 	const rng = createRng( seed );
-	const stalk = new THREE.CylinderGeometry( 0.16, 0.2, 0.32, 9, 1, true );
+	const stalk = new THREE.CylinderGeometry( 0.16, 0.2, 0.32, low ? 5 : 9, 1, true );
 	stalk.translate( 0, 0.16, 0 );
 	// Chapeau : disque polaire dont le bord ondule (plis).
-	const cap = new THREE.CircleGeometry( 0.5, 28, 0, Math.PI * 2 );
+	const cap = new THREE.CircleGeometry( 0.5, low ? 14 : 28, 0, Math.PI * 2 );
 	cap.rotateX( - Math.PI / 2 );
 	const folds = 5 + Math.floor( rng() * 4 ), ph = rng() * 6;
 	const p = cap.attributes.position;
@@ -70,7 +70,7 @@ export function leatherCoral( seed ) {
 }
 
 /** Corail mou arborescent (Dendronephthya) : tronc translucide, bouquets de polypes. */
-export function treeSoftCoral( seed ) {
+export function treeSoftCoral( seed, low = false ) {
 
 	const rng = createRng( seed );
 	const parts = [];
@@ -98,13 +98,14 @@ export function treeSoftCoral( seed ) {
 
 	}
 
-	grow( new THREE.Vector3(), UP.clone(), 0.32, 0.07, 3 );
+	if ( low ) grow( new THREE.Vector3(), UP.clone(), 0.42, 0.08, 2 );
+	else grow( new THREE.Vector3(), UP.clone(), 0.32, 0.07, 3 );
 	return finish( parts, ( x, y ) => 0.7 + Math.min( y, 1 ) * 0.5 );
 
 }
 
 /** Anémone de mer (Heteractis magnifica) : colonne et couronne de tentacules. */
-export function anemone( seed ) {
+export function anemone( seed, low = false ) {
 
 	const rng = createRng( seed );
 	const column = new THREE.CylinderGeometry( 0.26, 0.2, 0.14, 12, 1, true );
@@ -113,7 +114,7 @@ export function anemone( seed ) {
 	disk.rotateX( - Math.PI / 2 );
 	disk.translate( 0, 0.14, 0 );
 	const parts = [ column, disk ];
-	const n = 70;
+	const n = low ? 18 : 70;
 	for ( let i = 0; i < n; i ++ ) {
 
 		// Répartition en tournesol sur le disque oral, tentacules penchés vers l'extérieur.
@@ -130,13 +131,13 @@ export function anemone( seed ) {
 }
 
 /** Bénitier (Tridacna) : deux valves ondulées, manteau coloré entre elles. */
-export function giantClam( seed ) {
+export function giantClam( seed, low = false ) {
 
 	const rng = createRng( seed );
 	const parts = [];
 	for ( const side of [ - 1, 1 ] ) {
 
-		const v = new THREE.SphereGeometry( 0.5, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2 );
+		const v = new THREE.SphereGeometry( 0.5, low ? 8 : 14, low ? 3 : 6, 0, Math.PI * 2, 0, Math.PI / 2 );
 		const p = v.attributes.position;
 		for ( let i = 0; i < p.count; i ++ ) {
 
@@ -153,7 +154,7 @@ export function giantClam( seed ) {
 	}
 
 	// Manteau : ruban ondulé au sommet.
-	const mantle = new THREE.PlaneGeometry( 0.82, 0.16, 16, 1 );
+	const mantle = new THREE.PlaneGeometry( 0.82, 0.16, low ? 6 : 16, 1 );
 	mantle.rotateX( - Math.PI / 2 );
 	const p = mantle.attributes.position;
 	const ph = rng() * 6;
@@ -171,11 +172,11 @@ export function giantClam( seed ) {
 }
 
 /** Touffe d'herbier ou d'algues : lames fines, à afficher double face. */
-export function seagrass( seed ) {
+export function seagrass( seed, low = false ) {
 
 	const rng = createRng( seed );
 	const parts = [];
-	const n = 14;
+	const n = low ? 7 : 14;
 	for ( let i = 0; i < n; i ++ ) {
 
 		const h = 0.45 + rng() * 0.55;

@@ -61,12 +61,12 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 
 		if ( ! colliders ) return;
 		const p = rig.position;
-		const { data, grid, cell } = colliders;
-		const list = grid.get( Math.floor( p.x / cell ) * 10007 + Math.floor( p.z / cell ) );
-		if ( ! list ) return;
-		for ( let k = 0; k < list.length; k ++ ) {
+		// Sphères des zones voisines (fournies par le gestionnaire de zones).
+		const lists = colliders.near( p.x, p.z );
+		for ( let l = 0; l < lists.length; l ++ ) for ( let i = 0; i < lists[ l ].length; i += 4 ) {
 
-			const i = list[ k ];
+			const data = lists[ l ];
+			if ( Math.abs( p.x - data[ i ] ) > 4 || Math.abs( p.z - data[ i + 2 ] ) > 4 ) continue;
 			const dx = p.x - data[ i ], dy = p.y - data[ i + 1 ], dz = p.z - data[ i + 2 ];
 			const min = RADIUS * 0.8 + data[ i + 3 ];
 			const d2 = dx * dx + dy * dy + dz * dz;

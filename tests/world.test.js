@@ -20,8 +20,8 @@ test( 'relief : génération déterministe (même graine → même monde)', () =
 test( 'relief : lagon peu profond, tombant au-delà de 35 m', () => {
 
 	const h = createHeightfield( world.terrain, world.seed );
-	const lagoon = h.height( 0, - 90 );
-	const deep = h.height( 0, 80 );
+	const lagoon = h.height( 0, - 300 );
+	const deep = h.height( 0, 300 );
 	assert.ok( lagoon > - 9 && lagoon < - 1, `lagon : ${lagoon}` );
 	assert.ok( deep < - 38, `pied du tombant : ${deep}` );
 

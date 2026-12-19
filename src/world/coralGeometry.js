@@ -2,6 +2,7 @@
 // par des modèles via assets/manifest.json en phase 2). Couleur par sommet = nuance (pointes
 // plus claires) ; la couleur de l'espèce vient de la couleur d'instance.
 // Toutes les géométries ont leur base en y = 0 et une hauteur d'environ 1 (mise à l'échelle par instance).
+// low = true : version allégée pour la distance (même silhouette, 2 à 4 fois moins de triangles).
 
 import * as THREE from 'three/webgpu';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -48,7 +49,7 @@ function segment( a, b, r0, r1, radial ) {
 }
 
 /** Corail branchu (type acropore corne-de-cerf). */
-export function branchingCoral( seed ) {
+export function branchingCoral( seed, low = false ) {
 
 	const rng = createRng( seed );
 	const parts = [];
@@ -74,7 +75,8 @@ export function branchingCoral( seed ) {
 
 		const a = ( s / stems ) * Math.PI * 2 + rng();
 		const d = new THREE.Vector3( Math.cos( a ) * 0.6, 1, Math.sin( a ) * 0.6 ).normalize();
-		grow( new THREE.Vector3( ( rng() - 0.5 ) * 0.15, 0, ( rng() - 0.5 ) * 0.15 ), d, 0.26 + rng() * 0.12, 0.028, 2 );
+		const len = ( 0.26 + rng() * 0.12 ) * ( low ? 1.5 : 1 );
+		grow( new THREE.Vector3( ( rng() - 0.5 ) * 0.15, 0, ( rng() - 0.5 ) * 0.15 ), d, len, low ? 0.034 : 0.028, low ? 1 : 2 );
 
 	}
 
@@ -84,13 +86,13 @@ export function branchingCoral( seed ) {
 }
 
 /** Corail tabulaire (acropore en table) : pied court et large plateau irrégulier. */
-export function tableCoral( seed ) {
+export function tableCoral( seed, low = false ) {
 
 	const rng = createRng( seed );
 	const noise = createSimplex2( seed );
 	const profile = [ [ 0.1, 0 ], [ 0.08, 0.25 ], [ 0.16, 0.33 ], [ 0.55, 0.37 ], [ 0.95, 0.41 ], [ 1.0, 0.44 ], [ 0.92, 0.47 ], [ 0.5, 0.45 ], [ 0.05, 0.46 ] ]
 		.map( ( [ x, y ] ) => new THREE.Vector2( x, y ) );
-	const g = new THREE.LatheGeometry( profile, 14 );
+	const g = new THREE.LatheGeometry( profile, low ? 7 : 14 );
 	const p = g.attributes.position;
 	const tilt = ( rng() - 0.5 ) * 0.15;
 	for ( let i = 0; i < p.count; i ++ ) {
@@ -108,10 +110,10 @@ export function tableCoral( seed ) {
 }
 
 /** Corail massif (porites, corail cerveau) : dôme bosselé. */
-export function massiveCoral( seed ) {
+export function massiveCoral( seed, low = false ) {
 
 	const noise = createSimplex2( seed );
-	let g = new THREE.IcosahedronGeometry( 1, 2 );
+	let g = new THREE.IcosahedronGeometry( 1, low ? 1 : 2 );
 	g.deleteAttribute( 'normal' ); g.deleteAttribute( 'uv' );
 	g = mergeVertices( g );
 	const p = g.attributes.position;
@@ -131,7 +133,7 @@ export function massiveCoral( seed ) {
 }
 
 /** Gorgone éventail : réseau de branches dans un plan (rubans fins, à afficher double face). */
-export function seaFan( seed ) {
+export function seaFan( seed, low = false ) {
 
 	const rng = createRng( seed );
 	const parts = [];
@@ -158,7 +160,8 @@ export function seaFan( seed ) {
 
 	}
 
-	grow( new THREE.Vector3( 0, 0, 0 ), ( rng() - 0.5 ) * 0.2, 0.2, 0.035, 6 );
+	if ( low ) grow( new THREE.Vector3( 0, 0, 0 ), ( rng() - 0.5 ) * 0.2, 0.36, 0.05, 4 );
+	else grow( new THREE.Vector3( 0, 0, 0 ), ( rng() - 0.5 ) * 0.2, 0.2, 0.035, 6 );
 	const g = mergeGeometries( parts.map( clean ) );
 	g.computeVertexNormals();
 	return shade( g, ( x, y ) => 0.75 + y * 0.3 );
@@ -166,12 +169,12 @@ export function seaFan( seed ) {
 }
 
 /** Éponge en tonneau. */
-export function barrelSponge( seed ) {
+export function barrelSponge( seed, low = false ) {
 
 	const noise = createSimplex2( seed );
 	const profile = [ [ 0.05, 0.02 ], [ 0.3, 0 ], [ 0.42, 0.3 ], [ 0.46, 0.7 ], [ 0.44, 0.95 ], [ 0.37, 0.97 ], [ 0.34, 0.8 ], [ 0.3, 0.35 ], [ 0.05, 0.3 ] ]
 		.map( ( [ x, y ] ) => new THREE.Vector2( x, y ) );
-	const g = new THREE.LatheGeometry( profile, 12 );
+	const g = new THREE.LatheGeometry( profile, low ? 6 : 12 );
 	const p = g.attributes.position;
 	for ( let i = 0; i < p.count; i ++ ) {
 

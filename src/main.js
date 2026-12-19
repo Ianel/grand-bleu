@@ -15,8 +15,9 @@ import { createParticles } from './ocean/particles.js';
 import { createLightShafts } from './ocean/lightShafts.js';
 import { applyWorldSurge } from './ocean/currents.js';
 import { createHeightfield } from './world/heightfield.js';
-import { buildTerrain } from './world/terrain.js';
-import { scatterCorals } from './world/scatter.js';
+import { createZones } from './world/zones.js';
+import { createResidents } from './fauna/residents.js';
+import { floraWarmupMeshes } from './world/flora.js';
 import { createBoat } from './world/boat.js';
 import { createSchools } from './fauna/schools.js';
 import { createController } from './player/controller.js';
@@ -59,16 +60,26 @@ async function main() {
 	const surface = createSurface( { amplitude: world.water.waveHeight } );
 	scene.add( surface.mesh );
 
-	// --- Relief ---
-	menus.status( 'Génération du relief…' );
+	// --- Relief et flore : zones de 64 m générées en worker ---
 	const hf = createHeightfield( world.terrain, world.seed );
-	scene.add( buildTerrain( hf, world.terrain, world.seed ) );
+	const sp = world.spawn;
+	const p0 = params.pos || [ sp.x, sp.y, sp.z ];
+	const look = params.look || [ sp.yaw, sp.pitch ];
+	const residents = createResidents( world.residents || [] );
+	const zones = createZones( {
+		scene, world, visibility: world.water.visibility,
+		density: QUALITY[ params.quality || 'medium' ].coralDensity,
+		workerUrl: new URL( './world/zone.worker.js', import.meta.url ),
+		onBuilt: ( z ) => residents.attach( z ),
+		onDispose: ( z ) => residents.detach( z )
+	} );
+	menus.status( 'Génération du récif…' );
+	await zones.preload( p0[ 0 ], p0[ 2 ], world.water.visibility * 1.6 );
 
-	// --- Joueur (avant la mesure, pour mesurer depuis le point de départ) ---
+	// --- Joueur ---
 	const loop = new Loop( engine, { freeze: params.freeze } );
 	const input = new Input( document.body );
 	const xr = { isPresenting: () => engine.renderer.xr.isPresenting };
-	const sp = world.spawn;
 	const camPos = new THREE.Vector3();
 
 	// --- Choix de la qualité : courte mesure, ou ?quality= ---
@@ -76,7 +87,7 @@ async function main() {
 	if ( ! qualityKey ) {
 
 		menus.status( 'Mesure des performances…' );
-		qualityKey = pickQuality( await measure( engine, sp ) );
+		qualityKey = pickQuality( await measure( engine, { x: p0[ 0 ], y: p0[ 1 ], z: p0[ 2 ], yaw: look[ 0 ] } ) );
 
 	}
 
@@ -91,12 +102,9 @@ async function main() {
 	}
 
 	// --- Contenu dépendant de la qualité ---
-	menus.status( 'Croissance des coraux…' );
-	const corals = scatterCorals( hf, world.scatter, world.seed, { density: Q.coralDensity, visibility: world.water.visibility, bounds: world.bounds.halfSize + 15 } );
-	scene.add( corals.group );
-	const controller = createController( { rig: playerRig, camera, hf, colliders: corals.colliders, bounds: world.bounds, assist: params.assist, xr } );
-	const p0 = params.pos || [ sp.x, sp.y, sp.z ];
-	const look = params.look || [ sp.yaw, sp.pitch ];
+	if ( Q.coralDensity !== QUALITY[ params.quality || 'medium' ].coralDensity ) zones.setDensity( Q.coralDensity );
+	residents.fishScale = Q.fish;
+	const controller = createController( { rig: playerRig, camera, hf, colliders: zones, bounds: world.bounds, assist: params.assist, xr } );
 	controller.setPose( p0[ 0 ], Math.max( Math.min( p0[ 1 ], 0.1 ), hf.height( p0[ 0 ], p0[ 2 ] ) + 0.8 ), p0[ 2 ], look[ 0 ], look[ 1 ] );
 
 	const particles = createParticles( { count: Q.particles, lighting } );
@@ -107,11 +115,27 @@ async function main() {
 	scene.add( bubbles.mesh );
 	const boat = createBoat( world, world.water.waveHeight );
 	scene.add( boat.group, boat.coast );
-	const schools = createSchools( world, hf, { fishScale: Q.fish, freeze: params.freeze, worldModuleUrl: worldUrl, anchors: corals.anchors,
+	const schools = createSchools( world, hf, { fishScale: Q.fish, freeze: params.freeze, worldModuleUrl: worldUrl,
 		player: { x: playerRig.position.x, y: playerRig.position.y, z: playerRig.position.z,
 			fx: - Math.sin( playerRig.rotation.y ), fz: - Math.cos( playerRig.rotation.y ), speed: 0, lamp: 0 } } );
 	scene.add( schools.group );
 	lighting.setLamp( params.lamp || params.time === 'night' );
+
+	// Compilation de tous les shaders (flore, poissons sédentaires) avant de jouer : sinon la
+	// première zone qui contient une nouvelle espèce provoquerait une saccade.
+	menus.status( 'Préparation des shaders…' );
+	const warm = new THREE.Group();
+	warm.add( ...floraWarmupMeshes( world.seed ), ...residents.warmupMeshes() );
+	warm.position.copy( playerRig.position );
+	scene.add( warm );
+	await engine.renderer.compileAsync( scene, camera );
+	warm.removeFromParent();
+	for ( const m of warm.children ) {
+
+		if ( m.geometry.attributes.home ) { for ( const k of Object.keys( m.geometry.attributes ) ) if ( k !== 'home' ) m.geometry.deleteAttribute( k ); m.geometry.dispose(); }
+		m.dispose();
+
+	}
 
 	// --- Respiration, bulles, son ---
 	const breathing = createBreathing();
@@ -152,7 +176,9 @@ async function main() {
 		quality: qualityKey, scale: engine.renderScale.toFixed( 2 ),
 		pos: `${playerRig.position.x.toFixed( 1 )}, ${playerRig.position.y.toFixed( 1 )}, ${playerRig.position.z.toFixed( 1 )}`,
 		depth: controller.state.depth.toFixed( 1 ), speed: controller.state.speed.toFixed( 2 ),
-		buoyancy: controller.state.buoyancy.toFixed( 1 ), bcd: ( controller.state.diver.bcdGas * 1000 ).toFixed( 1 )
+		buoyancy: controller.state.buoyancy.toFixed( 1 ), bcd: ( controller.state.diver.bcdGas * 1000 ).toFixed( 1 ),
+		zones: `${zones.stats.built} prêtes, ${zones.stats.queued + zones.stats.inFlight} en cours   worker ${zones.stats.workerMs.toFixed( 0 )} ms   construction ${zones.stats.buildMs.toFixed( 1 )} ms`,
+		heap: performance.memory ? Math.round( performance.memory.usedJSHeapSize / 1048576 ) : 0
 	} ) ) : null;
 
 	const toast = createToast();
@@ -193,7 +219,8 @@ async function main() {
 		camera.getWorldPosition( camPos );
 		surface.update( camPos );
 		lighting.update();
-		corals.update( camPos );
+		zones.update( camPos, dt );
+		residents.update( camPos );
 		particles.update( camera );
 		boat.update( t, camPos.y );
 		bubbles.update( dt, controller.headPosition(), controller.rightVector() );
@@ -255,10 +282,10 @@ async function main() {
 
 	};
 	menus.onStart( play );
-	menus.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ qualityKey ]}, ${corals.total} coraux` );
+	menus.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ qualityKey ]}` );
 	menus.ready();
 	if ( params.autostart ) { menus.hide(); input.enabled = true; }
-	if ( params.debug ) window.__game = { engine, scene, corals, controller, hf, THREE, lighting, input, schools };
+	if ( params.debug ) window.__game = { engine, scene, zones, residents, controller, hf, THREE, lighting, input, schools };
 	window.__ready = true; // lu par tools/shots.mjs
 
 }

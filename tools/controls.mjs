@@ -26,7 +26,7 @@ for ( const backend of backends ) {
 	const errors = [];
 	page.on( 'console', ( m ) => { if ( m.type() === 'error' ) errors.push( m.text() ); } );
 	page.on( 'pageerror', ( e ) => errors.push( e.message ) );
-	await page.goto( `http://127.0.0.1:${PORT}/?debug=1&quality=low&pos=-8,-6,16&look=180,0` + ( backend === 'webgl' ? '&backend=webgl' : '' ) );
+	await page.goto( `http://127.0.0.1:${PORT}/?debug=1&quality=low&pos=0,-4,-300&look=180,0` + ( backend === 'webgl' ? '&backend=webgl' : '' ) );
 	await page.waitForFunction( () => window.__ready === true || /Erreur/.test( document.getElementById( 'status' )?.textContent || '' ), null, { timeout: 90000 } );
 
 	const state = () => page.evaluate( () => {

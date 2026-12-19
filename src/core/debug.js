@@ -36,7 +36,8 @@ export function createDebugPanel( engine, getExtra ) {
 				`géométries ${stats.geometries}   textures ${stats.textures}   GPU ≈ ${stats.totalMB} Mo\n` +
 				`backend ${stats.backend}   qualité ${extra.quality}   échelle ${extra.scale}\n` +
 				`position ${extra.pos}   profondeur ${extra.depth} m\n` +
-				`vitesse ${extra.speed} m/s   flottabilité ${extra.buoyancy} N   gilet ${extra.bcd} L`;
+				`vitesse ${extra.speed} m/s   flottabilité ${extra.buoyancy} N   gilet ${extra.bcd} L` +
+				( extra.zones ? `\nzones ${extra.zones}` : '' );
 			acc = 0; frames = 0; worst = 0; sumMs = 0;
 
 		}

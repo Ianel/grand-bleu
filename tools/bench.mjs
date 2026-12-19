@@ -10,9 +10,9 @@ import { serve } from './serve.mjs';
 const W = Number( process.argv[ 2 ] ) || 1920, H = Number( process.argv[ 3 ] ) || 1080;
 const PORT = 8094;
 const VIEWS = [
-	{ name: 'départ', pos: '-8,-5,16', look: '180,-10' },
-	{ name: 'tombant 20 m', pos: '14.5,-19.3,43.6', look: '0,-10' },
-	{ name: 'banc 8 m', pos: '7,-8,25', look: '180,0' }
+	{ name: 'départ', pos: '-8,-5,232', look: '180,-10' },
+	{ name: 'tombant 20 m', pos: '14.5,-19.3,259.6', look: '0,-10' },
+	{ name: 'banc 8 m', pos: '7,-8,241', look: '180,0' }
 ];
 
 const server = await serve( PORT );

@@ -10,17 +10,17 @@ import { serve } from './serve.mjs';
 
 const PORT = 8091;
 const SHOTS = [
-	{ name: 'd03-recif', pos: '0,-3,4', look: '180,-25' },
-	{ name: 'd10-tombant', pos: '0,-10,48', look: '0,-5' },
-	{ name: 'd20-tombant', pos: '0,-20,46', look: '0,0' },
-	{ name: 'd35-tombant', pos: '0,-35,44', look: '0,2' },
-	{ name: 'd20-sans-lampe', pos: '14.5,-19.3,43.6', look: '0,-10' },
-	{ name: 'd20-avec-lampe', pos: '14.5,-19.3,43.6', look: '0,-10', extra: '&lamp=1' },
-	{ name: 'd08-snell', pos: '0,-8,30', look: '0,80' },
-	{ name: 'surface-bateau', pos: '-14,0.6,2', look: '0,2' },
-	{ name: 'd08-banc', pos: '7,-8,25', look: '180,0' },
-	{ name: 'd05-depart', pos: '-8,-5,16', look: '180,-10' },
-	{ name: 'd06-depart-bas', pos: '-8,-6,14', look: '90,-30' },
+	{ name: 'd03-recif', pos: '0,-3,220', look: '180,-25' },
+	{ name: 'd10-tombant', pos: '0,-10,264', look: '0,-5' },
+	{ name: 'd20-tombant', pos: '0,-20,262', look: '0,0' },
+	{ name: 'd35-tombant', pos: '0,-35,260', look: '0,2' },
+	{ name: 'd20-sans-lampe', pos: '14.5,-19.3,259.6', look: '0,-10' },
+	{ name: 'd20-avec-lampe', pos: '14.5,-19.3,259.6', look: '0,-10', extra: '&lamp=1' },
+	{ name: 'd08-snell', pos: '0,-8,246', look: '0,80' },
+	{ name: 'surface-bateau', pos: '-14,0.6,218', look: '0,2' },
+	{ name: 'd08-banc', pos: '7,-8,241', look: '180,0' },
+	{ name: 'd05-depart', pos: '-8,-5,232', look: '180,-10' },
+	{ name: 'd06-depart-bas', pos: '-8,-6,230', look: '90,-30' },
 ];
 
 const which = process.argv[ 2 ] || 'all';
