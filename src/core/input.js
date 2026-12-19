@@ -15,7 +15,7 @@ export const DEFAULT_BINDINGS = {
 	scooter: [ 'KeyR' ],
 	computer: [ 'Tab' ],
 	logbook: [ 'KeyL' ],
-	map: [ 'KeyM', 'Semicolon' ] // lettre M en QWERTY (KeyM) et en AZERTY (Semicolon)
+	map: [ 'key:m' ] // « key: » = par la lettre produite (M est à des places différentes selon le clavier)
 };
 
 export function createIntents() {
@@ -43,7 +43,13 @@ export class Input {
 		this.sensitivity = sensitivity;
 		this.invertY = invertY;
 		this.codeToAction = new Map();
-		for ( const [ action, codes ] of Object.entries( bindings ) ) for ( const c of codes ) this.codeToAction.set( c, action );
+		this.keyToAction = new Map();
+		for ( const [ action, codes ] of Object.entries( bindings ) ) for ( const c of codes ) {
+
+			if ( c.startsWith( 'key:' ) ) this.keyToAction.set( c.slice( 4 ), action );
+			else this.codeToAction.set( c, action );
+
+		}
 		this.held = new Set();
 		this.enabled = false;
 		this.wasLocked = false;
@@ -116,7 +122,7 @@ export class Input {
 		}
 
 		if ( ! this.enabled && down ) return;
-		const action = this.codeToAction.get( e.code );
+		const action = this.codeToAction.get( e.code ) || ( e.key && this.keyToAction.get( e.key.toLowerCase() ) );
 		if ( ! action ) return;
 		if ( e.code === 'Tab' || e.code === 'Space' ) e.preventDefault();
 		if ( down ) {

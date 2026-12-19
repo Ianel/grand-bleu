@@ -112,7 +112,7 @@ remplacés par une texture de bruit (`src/world/noiseTexture.js`).
   toucher au code ; fichier absent → procédural). Candidats CC0 et CC-BY listés dans
   `docs/ASSETS.md`. **Aucun n'a été téléchargé** : ils sont sur Sketchfab (compte requis).
 - Outils : `tools/explore.mjs` (parcours long), nouvelles vues de lieux dans `tools/shots.mjs`.
-- **Carte du récif** (touche M ; « ; » en AZERTY ; Select à la manette) : relief vu de dessus avec
+- **Carte du récif** (lettre M sur tout clavier, reconnue par la lettre produite ; Select à la manette) : relief vu de dessus avec
   courbes de niveau tous les 10 m, lieux nommés (remplis une fois visités), flèche du plongeur
   orientée selon le regard, profondeur et lieu le plus proche. La nage continue carte ouverte ;
   la carte se ferme à la pause. Fond calculé une fois au chargement (~200 ms), dessus redessiné

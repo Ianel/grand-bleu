@@ -10,10 +10,13 @@ Projet personnel, non commercial. Three.js r187 (WebGPU, repli WebGL 2), sans é
 Les modules ES ne se chargent pas depuis `file://` : il faut un petit serveur local.
 
 ```bash
-python3 -m http.server 8080
+node tools/serve.mjs
 ```
 
-ou `npx serve -l 8080`, puis ouvrir <http://localhost:8080/>.
+puis ouvrir <http://localhost:8080/>. Ce serveur interdit au navigateur de garder d'anciens
+fichiers en cache : après une mise à jour, un simple rechargement suffit. Avec
+`python3 -m http.server 8080`, le navigateur peut garder l'ancienne version des modules :
+recharger alors avec **Ctrl+Maj+R**.
 
 Options utiles : `?debug=1` (images/s, draw calls…), `?backend=webgl`, `?quality=low|medium|high`,
 `?time=day|dusk|night`, `?pos=x,y,z&look=lacet,tangage`, `?freeze=1`, `?lamp=1`, `?assist=0`.

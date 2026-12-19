@@ -133,6 +133,20 @@ for ( const backend of backends ) {
 	await page.waitForTimeout( 300 );
 	const mapClosed = ! await page.evaluate( () => document.getElementById( 'map' ).classList.contains( 'visible' ) );
 	check( 'M ouvre et ferme la carte', mapOpen && mapClosed, mapOpen ? ( mapClosed ? '' : 'reste ouverte' ) : 'ne s\'ouvre pas' );
+	// Clavier AZERTY : la lettre M est sur la touche physique « Semicolon ».
+	const azerty = await page.evaluate( async () => {
+
+		const send = ( type ) => window.dispatchEvent( new KeyboardEvent( type, { code: 'Semicolon', key: 'm', bubbles: true } ) );
+		const vis = () => document.getElementById( 'map' ).classList.contains( 'visible' );
+		send( 'keydown' ); send( 'keyup' );
+		await new Promise( ( r ) => setTimeout( r, 300 ) );
+		const opened = vis();
+		send( 'keydown' ); send( 'keyup' );
+		await new Promise( ( r ) => setTimeout( r, 300 ) );
+		return opened && ! vis();
+
+	} );
+	check( 'M sur clavier AZERTY ouvre et ferme la carte', azerty );
 
 	for ( const [ key, word ] of [ [ 'KeyR', 'Scooter' ], [ 'Tab', 'Ordinateur' ], [ 'KeyL', 'Carnet' ] ] ) {
 
