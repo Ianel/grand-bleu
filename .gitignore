@@ -4,3 +4,4 @@ tools/out/
 *.log
 .DS_Store
 dist/
+prompt-jeu-plongee.md
