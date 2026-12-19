@@ -1,0 +1,80 @@
+# Grand Bleu — règles du projet
+
+Jeu de plongée contemplatif en 3D (Three.js r187, WebGPU + repli WebGL 2, VR Quest 3).
+Spécification validée : `docs/SPEC.md`. État d'avancement : `docs/PROGRESS.md` (à lire en premier).
+
+## Règles permanentes (non négociables)
+
+- Vanilla JS, modules ES natifs, `importmap`. Pas de bundler, TypeScript, framework ni build.
+  Les fichiers du dépôt sont ceux servis au navigateur.
+- Pas de backend, hébergement statique, aucune requête CDN pendant le jeu.
+- Three.js **r187 exactement** (`three@0.187.0`) dans `vendor/three/`. Pas de mise à jour sans accord.
+- `tools/` : scripts Node ponctuels (assets, captures). Le jeu n'en dépend jamais.
+- Assets gratuits à licence vérifiée par fichier (CC0, CC-BY, CC-BY-NC ; jamais ND ni sans licence).
+- Pas de post-traitement indispensable : l'eau est calculée dans les matériaux (identique en VR).
+- Aucune allocation dans la boucle de rendu : réutiliser vecteurs, matrices, tableaux.
+- Simulation dépendante du temps (`delta` borné à 50 ms), jamais du nombre d'images.
+- 1 unité = 1 m. `y = 0` = surface. Profondeur = `-y`.
+- Interface en français, identifiants en anglais, commentaires en français.
+- Modules < 400 lignes.
+- TSL et matériaux nodaux uniquement (pas de GLSL ni `ShaderMaterial`).
+- `renderer.setAnimationLoop()` uniquement (jamais `requestAnimationFrame`), `Timer` (pas `Clock`).
+- La logique joueur reçoit des **intentions** (`move`, `look`, `ascend`…), jamais des touches.
+- Caméra enfant de `playerRig`. En VR, on ne déplace que le rig.
+- Un monde = un fichier de config dans `src/worlds/`. Ajouter un monde ne modifie pas le moteur.
+- Vérifier les API Three.js dans `vendor/three/`, jamais de mémoire.
+- Une phase à la fois ; à la fin : critères, `PROGRESS.md`, commit, instructions de test, **arrêt**.
+- Honnêteté : ne jamais annoncer une mesure ou un test qui n'a pas été fait.
+
+## Arborescence
+
+```
+index.html            point d'entrée, importmap
+vendor/three/         r187 : build/three.{core,webgpu,tsl}.js + examples/jsm (sous-ensemble)
+src/main.js           démarrage
+src/core/             engine (renderer remplaçable), loop, quality, input, events, debug, params, rng
+src/player/           controller (nage), buoyancy (forces), breathing, bubbles
+src/ocean/            waterMedium (absorption), surface, caustics, lightShafts, particles, sky
+src/world/            noise, terrain, coralGeometry, scatter, boat
+src/fauna/            fishGeometry, schools, boids.worker.js
+src/worlds/           great-barrier-reef.js (config)
+src/audio/            audioEngine, ambience, breathing
+src/xr/               session (bouton VR + repli WebGL), controllers
+tests/                tests `node --test` (logique pure)
+tools/                serve.mjs, shots.mjs (Playwright, dev seulement)
+docs/                 SPEC.md, PROGRESS.md, ASSETS.md
+```
+
+## Commandes
+
+```bash
+python3 -m http.server 8080          # ou : node tools/serve.mjs
+node --test tests/                   # tests unitaires
+node tools/shots.mjs                 # captures (serveur lancé sur :8080)
+```
+
+URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=x,y,z`,
+`look=yaw,pitch` (degrés), `quality=low|medium|high`, `backend=webgl`, `time=day|dusk|night`,
+`freeze=1`, `lamp=1`, `autostart=1` (saute l'écran d'accueil, pour les captures).
+
+## Pièges connus
+
+- Modules ES ne marchent pas en `file://` : toujours un serveur local.
+- L'`importmap` ne s'applique pas aux Web Workers : workers autonomes, sans import Three.js.
+- Pas de `SharedArrayBuffer` : `ArrayBuffer` transférables.
+- Son et pointer lock exigent un geste utilisateur.
+- Ne jamais charger `three.module.js` (double copie de Three.js).
+- L'eau : `scene.fogNode` (nœud TSL personnalisé, `src/ocean/waterMedium.js`) applique
+  l'absorption caméra-objet par canal à **tous** les matériaux ayant `fog = true`.
+  Le trajet surface→objet est appliqué dans le `colorNode` des lumières soleil/ambiante
+  (`light.colorNode`, lu par `AnalyticLightNode` en r187). La lampe ne subit que son propre trajet.
+  Un matériau qui gère lui-même l'eau (rayons, bulles additives) doit mettre `fog = false`.
+- Si `light.colorNode` est défini, `light.intensity` est ignorée : l'intensité est dans le nœud.
+- Changer le nombre de lumières recompile les shaders : on éteint la lampe par intensité 0.
+- XR WebGPU (r187) exige la feature de session `"webgpu"` ; sinon on bascule sur un renderer
+  WebGL neuf (`src/xr/session.js`). Personne ne doit garder de référence au renderer :
+  passer par `engine.renderer`.
+- Temps des shaders : uniform `gameTime` (`src/core/loop.js`), pas le nœud `time` de TSL
+  (sinon `?freeze=1` ne fige pas la scène).
+- Navigateur headless = rendu logiciel : ses images/s ne valent rien.
+- GPU de référence : Intel HD Graphics 620 (Kaby Lake GT2, 24 EU). Très modeste.

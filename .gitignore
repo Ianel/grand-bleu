@@ -1,0 +1,5 @@
+node_modules/
+assets/_sources/
+tools/out/
+*.log
+.DS_Store
