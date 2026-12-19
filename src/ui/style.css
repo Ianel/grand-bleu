@@ -499,8 +499,18 @@ h1 {
 	outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-	#overlay, #fade, #toast, #map { transition: none !important; }
+/* Mouvements réduits (réglage, qui suit par défaut la préférence du système) */
+.reduce-motion #overlay, .reduce-motion #toast, .reduce-motion #map {
+	transition: none !important;
+}
+
+.reduce-motion #flash.on {
+	animation-name: flash-soft;
+}
+
+@keyframes flash-soft {
+	0% { opacity: 0.18; }
+	100% { opacity: 0; }
 }
 
 /* --- Réglages --- */

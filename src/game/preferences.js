@@ -21,6 +21,8 @@ export function createPreferences( overlay, params ) {
 
 		const all = key === null;
 		if ( all || key === 'textSize' ) document.documentElement.style.setProperty( '--ui-scale', s.textSize );
+		// Mouvements réduits : fondus instantanés, flash de photo adouci (classe sur <html>).
+		if ( all || key === 'reduceMotion' ) document.documentElement.classList.toggle( 'reduce-motion', s.reduceMotion );
 		if ( ! systems ) return;
 		const { input, engine, audio, controller } = systems;
 		if ( all || key === 'sensitivity' ) input.lookScale = s.sensitivity;

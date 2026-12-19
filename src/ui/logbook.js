@@ -14,11 +14,11 @@ export function createLogbook( { overlay, screens, store, sheets, worldName } ) 
 	el.innerHTML = `
 		<h2>Carnet de plongée</h2>
 		<div class="tabs" role="tablist">
-			<button class="tab selected" data-tab="species">Espèces</button>
-			<button class="tab" data-tab="dives">Plongées</button>
-			<button class="tab" data-tab="photos">Photos</button>
+			<button class="tab selected" role="tab" data-tab="species">Espèces</button>
+			<button class="tab" role="tab" data-tab="dives">Plongées</button>
+			<button class="tab" role="tab" data-tab="photos">Photos</button>
 		</div>
-		<div class="tab-body"></div>
+		<div class="tab-body" role="tabpanel" aria-live="polite"></div>
 		<div class="buttons"><button class="btn primary" data-lb="close">Fermer</button></div>`;
 	overlay.appendChild( el );
 	const body = el.querySelector( '.tab-body' );
@@ -34,7 +34,13 @@ export function createLogbook( { overlay, screens, store, sheets, worldName } ) 
 	async function render() {
 
 		release();
-		for ( const b of el.querySelectorAll( '.tab' ) ) b.classList.toggle( 'selected', b.dataset.tab === tab );
+		for ( const b of el.querySelectorAll( '.tab' ) ) {
+
+			b.classList.toggle( 'selected', b.dataset.tab === tab );
+			b.setAttribute( 'aria-selected', String( b.dataset.tab === tab ) );
+
+		}
+
 		const [ species, dives, photos ] = await Promise.all( [ store.species(), store.dives(), store.photos() ] );
 		const seen = new Map( species.map( ( s ) => [ s.id, s ] ) );
 		const ids = Object.keys( sheets );

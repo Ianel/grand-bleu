@@ -4,6 +4,7 @@ export function createToast() {
 
 	const el = document.createElement( 'div' );
 	el.id = 'toast';
+	el.setAttribute( 'role', 'status' ); // lu par les lecteurs d'écran, sans voler le focus
 	document.body.appendChild( el );
 	let timer = 0;
 

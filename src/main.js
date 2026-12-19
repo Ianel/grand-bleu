@@ -62,6 +62,8 @@ async function main() {
 	const engine = await new Engine( { container: document.body, forceWebGL: params.backend === 'webgl' } ).init();
 	const { scene, camera, playerRig } = engine;
 	console.info( `Grand Bleu : backend ${engine.backendName}` );
+	engine.renderer.domElement.setAttribute( 'role', 'img' );
+	engine.renderer.domElement.setAttribute( 'aria-label', `Vue sous-marine — ${world.name}` );
 
 	const sp = world.spawn;
 	const p0 = params.pos || [ sp.x, sp.y, sp.z ];

@@ -117,7 +117,13 @@ export function createScreens( { worlds, loaded } ) {
 	function select( group, value ) {
 
 		prefs[ group.dataset.name ] = value;
-		for ( const b of group.querySelectorAll( '.opt' ) ) b.classList.toggle( 'selected', b.dataset.value === value );
+		for ( const b of group.querySelectorAll( '.opt' ) ) {
+
+			b.classList.toggle( 'selected', b.dataset.value === value );
+			b.setAttribute( 'aria-pressed', String( b.dataset.value === value ) );
+
+		}
+
 
 	}
 
