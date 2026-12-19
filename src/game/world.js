@@ -13,6 +13,7 @@ import { applyWorldSurge } from '../ocean/currents.js';
 import { createHeightfield } from '../world/heightfield.js';
 import { createZones } from '../world/zones.js';
 import { createFeatures } from '../world/features.js';
+import { createLightSpots } from '../world/lightSpots.js';
 import { floraWarmupMeshes } from '../world/flora.js';
 import { loadAssets } from '../world/assets.js';
 import { createBoat } from '../world/boat.js';
@@ -34,7 +35,6 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 	// --- Eau et lumière ---
 	applyWorldWater( world.water );
 	applyWorldSurge( world.water.surge );
-	setTimeOfDay( world.light, params.time );
 	installWater( scene );
 	let caustics = createCaustics();
 	const lighting = createLighting( { scene, camera, caustics } );
@@ -99,12 +99,24 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 	const schools = createSchools( world, hf, { fishScale: Q.fish, freeze: params.freeze, worldModuleUrl: worldUrl,
 		player: { x: p0[ 0 ], y: p0[ 1 ], z: p0[ 2 ], fx: - Math.sin( yaw ), fz: - Math.cos( yaw ), speed: 0, lamp: 0 } } );
 	scene.add( schools.group );
-	const animals = createAnimals( world, hf, { freeze: params.freeze, solids: features.solids } );
+	const lightSpots = createLightSpots( world.lightSpots || [], hf, new Map( world.pois.map( ( p ) => [ p.id, p ] ) ) );
+	scene.add( lightSpots.group );
+	const animals = createAnimals( world, hf, { freeze: params.freeze, solids: features.solids, lights: lightSpots.lights, night: params.time === 'night' } );
 	scene.add( animals.group );
+	/** Heure de la plongée : eau, lumières du monde et comportements de nuit. */
+	const setTime = ( time ) => {
+
+		setTimeOfDay( world.light, time );
+		lighting.setLamp( time === 'night' );
+		lightSpots.setNight( time === 'night' );
+		animals.setNight( time === 'night' );
+
+	};
+	setTime( params.time );
 
 	return {
 		world, hf, zones, features, residents, damage, map, lighting, surface, particles, shafts, bubbles, boat,
-		schools, animals, qualityKey,
+		schools, animals, lightSpots, qualityKey, setTime,
 		get caustics() {
 
 			return caustics;

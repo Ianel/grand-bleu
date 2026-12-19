@@ -1,6 +1,7 @@
 // Comportement des animaux remarquables (pur JavaScript, testé avec node --test).
 // Machine à états : errer (swim / patrol), se nourrir (graze), se reposer (rest), curieux,
-// fuir (flee), remonter respirer (breathe). Trajectoires lissées : accélération et virage bornés.
+// fuir (flee), remonter respirer (breathe), boucles de nourrissage dans la lumière la nuit (feed).
+// Un animal peut suivre un meneur (leader : groupe de dauphins) à une place fixe (offset). Trajectoires lissées : accélération et virage bornés.
 // Réaction au plongeur selon la distance, sa vitesse, sa lampe et ses bulles (noise).
 
 import { createRng } from '../core/rng.js';
@@ -18,7 +19,9 @@ export const KINDS = {
 	// Raie : plane au-dessus du sable, à bonne distance du plongeur.
 	ray: { cruise: 0.55, fast: 1.5, clear: 1.4, fear: 3.5, keepAway: 4, depth: [ 3, 28 ], turn: 0.45 },
 	// Poisson de fond (requin nourrice…) : passe l'essentiel du jour posé au fond.
-	bottom: { cruise: 0.3, fast: 0.9, clear: 0.3, fear: 1.8, depth: [ 4, 30 ], turn: 0.7, rests: 0.8, restOnly: true, restTime: [ 60, 150 ] }
+	bottom: { cruise: 0.3, fast: 0.9, clear: 0.3, fear: 1.8, depth: [ 4, 30 ], turn: 0.7, rests: 0.8, restOnly: true, restTime: [ 60, 150 ] },
+	// Cétacé en groupe (dauphins) : rapide, près de la surface, respire souvent, passe voir le plongeur.
+	pod: { cruise: 1.3, fast: 3, clear: 3, fear: 2.5, curious: 12, curiousChance: 0.4, depth: [ 1, 12 ], turn: 0.9, breath: [ 30, 70 ] }
 };
 KINDS.curious = KINDS.napoleon;
 KINDS.patrol = KINDS.shark;
@@ -63,11 +66,27 @@ function pickWaypoint( a, env ) {
 
 }
 
+/** Lumière (env.lights) à portée du territoire de l'animal, ou null. */
+function nearestLight( a, env ) {
+
+	let best = null, bd = a.home.radius + 40;
+	for ( const L of env.lights || [] ) {
+
+		const d = Math.hypot( L.x - a.x, L.z - a.z );
+		if ( d < bd ) { bd = d; best = L; }
+
+	}
+
+	return best;
+
+}
+
 function setState( a, state, env ) {
 
 	const { K, rng } = a;
 	a.state = state;
 	a.hold = 0;
+	a.looping = false;
 	if ( state === 'swim' || state === 'patrol' ) { a.timer = 15 + rng() * 25; pickWaypoint( a, env ); }
 	else if ( state === 'graze' || state === 'rest' ) {
 
@@ -77,6 +96,20 @@ function setState( a, state, env ) {
 		a.tx = a.x + Math.cos( t ) * r; a.tz = a.z + Math.sin( t ) * r;
 		a.ty = env.height( a.tx, a.tz ) + K.clear * ( state === 'rest' ? 0.6 : 1.2 );
 
+	} else if ( state === 'feed' ) {
+
+		// Une série de boucles à une place autour de la lumière, puis une autre place.
+		a.timer = 15 + rng() * 20;
+		a.looping = false;
+		const t = rng() * Math.PI * 2;
+		a.loopDir = [ Math.cos( t ), Math.sin( t ) ];
+		const o = rng() * Math.PI * 2, r = rng() * 2.5;
+		a.loopOff = [ Math.cos( o ) * r, Math.sin( o ) * r ];
+		a.loopR = 1.8 + rng() * 0.8;
+		a.loopH = a.loopR + 1.2 + rng() * 1.5;
+		// Reprendre la boucle au point le plus proche de l'animal.
+		a.theta = Math.atan2( a.y - a.light.y - a.loopH, ( a.x - a.light.x ) * a.loopDir[ 0 ] + ( a.z - a.light.z ) * a.loopDir[ 1 ] );
+
 	} else if ( state === 'flee' ) a.timer = 6 + rng() * 4;
 	else if ( state === 'curious' ) a.timer = 10 + rng() * 12;
 	else if ( state === 'breathe' ) a.timer = 60;
@@ -85,7 +118,7 @@ function setState( a, state, env ) {
 
 /**
  * Avance l'animal de dt secondes.
- * env : { height(x,z), wallZ(x), bounds, player:{ x,y,z, speed, lamp, noise } }
+ * env : { height(x,z), wallZ(x), bounds, player:{ x,y,z, speed, lamp, noise }, night, lights:[{x,y,z}] }
  */
 export function stepAnimal( a, dt, env ) {
 
@@ -128,6 +161,35 @@ export function stepAnimal( a, dt, env ) {
 
 		}
 
+		case 'feed': {
+
+			// Boucles verticales au-dessus d'une lumière (manta qui filtre le plancton attiré).
+			const L = a.light;
+			if ( a.looping ) a.theta += dt * K.cruise * 1.7 / a.loopR; // en approche : point d'entrée fixe
+			const c = Math.cos( a.theta ), s = Math.sin( a.theta );
+			a.tx = L.x + a.loopOff[ 0 ] + c * a.loopR * a.loopDir[ 0 ];
+			a.tz = L.z + a.loopOff[ 1 ] + c * a.loopR * a.loopDir[ 1 ];
+			a.ty = L.y + a.loopH + s * a.loopR;
+			if ( a.looping || Math.hypot( a.tx - a.x, a.ty - a.y, a.tz - a.z ) < 2 ) {
+
+				// Sur la boucle : trajectoire imposée, vitesse déduite (orientation complète, dos en bas en haut).
+				a.looping = true;
+				const k = Math.min( 1, dt * 4 );
+				const nx = a.x + ( a.tx - a.x ) * k, ny = a.y + ( a.ty - a.y ) * k, nz = a.z + ( a.tz - a.z ) * k;
+				if ( dt > 0 ) { a.vx = ( nx - a.x ) / dt; a.vy = ( ny - a.y ) / dt; a.vz = ( nz - a.z ) / dt; }
+				a.x = nx; a.y = ny; a.z = nz;
+				a.speed = Math.hypot( a.vx, a.vy, a.vz );
+				if ( a.timer < 0 || ! env.night ) setState( a, env.night ? 'feed' : 'swim', env );
+				return a;
+
+			}
+
+			speed = K.cruise * 1.5;
+			if ( ! env.night ) setState( a, 'swim', env );
+			break;
+
+		}
+
 		case 'breathe':
 			a.tx = a.x + a.vx; a.tz = a.z + a.vz; a.ty = - 0.3;
 			speed = K.cruise * 1.2;
@@ -140,6 +202,26 @@ export function stepAnimal( a, dt, env ) {
 			if ( a.timer < 0 ) setState( a, 'swim', env );
 			break;
 		default: // swim, patrol
+			if ( a.leader ) {
+
+				// Place fixe dans le groupe, dans le repère du meneur (cap horizontal).
+				const l = a.leader, h = Math.hypot( l.vx, l.vz ) || 1;
+				const fx = l.vx / h, fz = l.vz / h;
+				a.tx = l.x + fz * a.offset[ 0 ] + fx * a.offset[ 2 ];
+				a.tz = l.z - fx * a.offset[ 0 ] + fz * a.offset[ 2 ];
+				a.ty = l.y + a.offset[ 1 ];
+				speed = Math.min( K.fast, l.speed + Math.hypot( a.tx - a.x, a.tz - a.z ) * 0.5 );
+				break;
+
+			}
+
+			if ( K.feeder && env.night ) {
+
+				const L = nearestLight( a, env );
+				if ( L ) { a.light = L; setState( a, 'feed', env ); break; }
+
+			}
+
 			if ( Math.hypot( a.tx - a.x, a.tz - a.z ) < 2.5 ) pickWaypoint( a, env );
 			if ( a.timer < 0 ) {
 

@@ -99,8 +99,43 @@ function surfFill( d, sr, rng ) {
 
 }
 
-const FILLS = { crunch: [ crunchFill, 9 ], boat: [ hullFill, 12.6 ], surf: [ surfFill, 14 ] };
-const RANGE = { crunch: [ 2, 25 ], boat: [ 4, 70 ], surf: [ 20, 250 ] };
+// Chant de baleine à bosse, lointain : phrases de 3 à 6 notes (gémissements glissés, harmoniques
+// douces, léger vibrato), séparées de silences. Le chant réel se répète aussi, par thèmes.
+function whaleFill( d, sr, rng ) {
+
+	let t = 1;
+	const end = d.length / sr - 2;
+	while ( t < end ) {
+
+		const notes = 3 + Math.floor( rng() * 4 );
+		for ( let n = 0; n < notes && t < end; n ++ ) {
+
+			const T = 1.2 + rng() * 2.6;
+			const f0 = 90 + rng() * 300, f1 = f0 * ( 0.6 + rng() * 1.2 );
+			const start = Math.floor( t * sr ), len = Math.floor( T * sr );
+			let ph = 0;
+			for ( let i = 0; i < len && start + i < d.length; i ++ ) {
+
+				const u = i / len;
+				const f = f0 + ( f1 - f0 ) * u * u * ( 3 - 2 * u ) + Math.sin( i / sr * 2 * Math.PI * 5 ) * f0 * 0.01;
+				ph += 2 * Math.PI * f / sr;
+				const env = Math.pow( Math.sin( Math.PI * u ), 0.7 );
+				d[ start + i ] += env * 0.35 * ( Math.sin( ph ) + 0.35 * Math.sin( 2 * ph ) + 0.12 * Math.sin( 3 * ph ) );
+
+			}
+
+			t += T + 0.3 + rng() * 1.2;
+
+		}
+
+		t += 3 + rng() * 6;
+
+	}
+
+}
+
+const FILLS = { crunch: [ crunchFill, 9 ], boat: [ hullFill, 12.6 ], surf: [ surfFill, 14 ], whale: [ whaleFill, 48 ] };
+const RANGE = { crunch: [ 2, 25 ], boat: [ 4, 70 ], surf: [ 20, 250 ], whale: [ 300, 3000 ] };
 
 export function createSpatialSound( audio, { sounds = [], seed = 1, height, sandiness, followers = {} } ) {
 

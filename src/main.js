@@ -8,8 +8,8 @@ import { Loop } from './core/loop.js';
 import { Input } from './core/input.js';
 import { DynamicScale } from './core/quality.js';
 import { createDebugPanel } from './core/debug.js';
-import { setTimeOfDay } from './ocean/waterMedium.js';
 import { buildWorld } from './game/world.js';
+import { water } from './ocean/waterMedium.js';
 import { createGameSound } from './game/sound.js';
 import { createDive } from './game/dive.js';
 import { createController } from './player/controller.js';
@@ -197,6 +197,8 @@ async function main() {
 
 		surface.update( camPos );
 		lighting.update();
+		// Sous la voûte d'un tunnel : l'eau autour du plongeur n'est pas éclairée.
+		water.enclosed.value += ( hf.enclosed( camPos.x, camPos.y, camPos.z ) * 0.92 - water.enclosed.value ) * ( dt > 0 ? Math.min( 1, dt * 3 ) : 1 );
 		zones.update( camPos, dt );
 		features.update( camPos, world.water.visibility * 1.6 );
 		announce( dt );
@@ -245,8 +247,7 @@ async function main() {
 	let hintShown = false;
 	function startDive( choices ) {
 
-		setTimeOfDay( world.light, choices.time );
-		lighting.setLamp( choices.time === 'night' );
+		W.setTime( choices.time );
 		map.hide();
 		closeUp = false;
 		scooter.set( false );

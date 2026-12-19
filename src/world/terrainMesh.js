@@ -91,6 +91,8 @@ export function buildZoneTerrain( hf, seed, x0, z0, size, n ) {
 
 		const sand = hf.sandiness( x, z );
 		const steep = 1 - ny;
+		// Sous un tunnel : fond assombri (pas d'ombres portées dans le moteur).
+		const shadow = 1 - 0.9 * hf.covered( x, z );
 		const patch = fbm2( nPatch, x * 0.08, z * 0.08, 3 );
 		for ( let k = 0; k < 3; k ++ ) {
 
@@ -98,7 +100,7 @@ export function buildZoneTerrain( hf, seed, x0, z0, size, n ) {
 			let reef = REEFc[ k ] + ( ALGAEc[ k ] - REEFc[ k ] ) * Math.max( 0, patch );
 			reef += ( CORALLINE[ k ] - reef ) * Math.max( 0, - patch - 0.2 ) * 1.5;
 			reef += ( WALLc[ k ] - reef ) * Math.min( 1, steep * 1.6 );
-			col[ o + k ] = reef + ( SANDc[ k ] - reef ) * sand * ( 1 - Math.min( 1, steep * 2 ) );
+			col[ o + k ] = ( reef + ( SANDc[ k ] - reef ) * sand * ( 1 - Math.min( 1, steep * 2 ) ) ) * shadow;
 
 		}
 

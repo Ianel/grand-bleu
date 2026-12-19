@@ -105,3 +105,59 @@ test( 'réglages du monde (tune) : remplacent les valeurs de l\'archétype', () 
 	assert.equal( a.K.fear, 2.5 );
 
 } );
+
+test( 'manta : la nuit, boucles complètes au-dessus de la lumière ; le jour, nage libre', () => {
+
+	const m = createAnimal( 'ray', { x: 0, z: 0, radius: 30 }, 11, () => - 12, { feeder: true, cruise: 0.6, depth: [ 3, 14 ] } );
+	const e = { ...env(), height: () => - 12, night: true, lights: [ { x: 10, y: - 12, z: 0 } ] };
+	let minY = 0, maxY = - 99, upside = 0, far = 0;
+	for ( let i = 0; i < 15 * 180; i ++ ) {
+
+		stepAnimal( m, 1 / 15, e );
+		if ( m.looping ) {
+
+			minY = Math.min( minY, m.y ); maxY = Math.max( maxY, m.y );
+			// Haut de la boucle : vitesse horizontale opposée au sens de la boucle (sur le dos).
+			if ( m.vx * m.loopDir[ 0 ] + m.vz * m.loopDir[ 1 ] < - 0.3 ) upside ++;
+			far = Math.max( far, Math.hypot( m.x - 10, m.z ) );
+
+		}
+
+	}
+
+	assert.ok( maxY - minY > 3, `amplitude verticale ${( maxY - minY ).toFixed( 1 )} m` );
+	assert.ok( upside > 50, 'passe sur le dos en haut de la boucle' );
+	assert.ok( far < 6.5, `reste au-dessus de la lumière (${far.toFixed( 1 )} m)` );
+	assert.ok( minY > - 12 + 0.5, 'ne touche pas le fond' );
+	e.night = false;
+	for ( let i = 0; i < 15 * 10; i ++ ) stepAnimal( m, 1 / 15, e );
+	assert.equal( m.looping, false );
+	assert.notEqual( m.state, 'feed' );
+
+} );
+
+test( 'dauphins : les suivants restent groupés derrière le meneur', () => {
+
+	const e = { ...env(), height: () => - 30 };
+	const lead = createAnimal( 'pod', { x: 0, z: 0, radius: 80 }, 21, () => - 30 );
+	const pod = [ lead ];
+	for ( let i = 1; i < 5; i ++ ) {
+
+		const d = createAnimal( 'pod', { x: 0, z: 0, radius: 80 }, 21 + i, () => - 30 );
+		d.leader = lead; d.offset = [ ( i % 2 ? 1 : - 1 ) * ( 0.8 + i * 0.5 ), 0, - 1 - i * 0.9 ];
+		pod.push( d );
+
+	}
+
+	let worst = 0;
+	for ( let i = 0; i < 15 * 120; i ++ ) {
+
+		for ( const d of pod ) { d.breath = 1e9; stepAnimal( d, 1 / 15, e ); }
+		if ( i > 15 * 20 ) for ( const d of pod ) worst = Math.max( worst, Math.hypot( d.x - lead.x, d.z - lead.z ) );
+
+	}
+
+	assert.ok( worst < 15, `écart maximal au meneur ${worst.toFixed( 1 )} m` );
+	assert.ok( Math.hypot( lead.x, lead.z ) > 5, 'le groupe se déplace' );
+
+} );

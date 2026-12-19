@@ -5,10 +5,11 @@ import { KINDS } from '../src/fauna/animalBrain.js';
 import { TYPES, PALETTES } from '../src/world/floraTypes.js';
 import gbr from '../src/worlds/great-barrier-reef.js';
 import caribbean from '../src/worlds/caribbean.js';
+import hawaii from '../src/worlds/hawaii.js';
 import { CATALOG } from '../src/worlds/catalog.js';
 
 // Contrat d'un monde : tout ce qu'il nomme existe dans le moteur, et son relief est cohérent.
-for ( const world of [ gbr, caribbean ] ) {
+for ( const world of [ gbr, caribbean, hawaii ] ) {
 
 	test( `${world.name} : types de flore, palettes, archétypes et lieux connus`, () => {
 
@@ -26,8 +27,12 @@ for ( const world of [ gbr, caribbean ] ) {
 
 			assert.ok( KINDS[ a.kind ], `archétype ${a.kind}` );
 			assert.ok( pois.has( a.poi ), `lieu ${a.poi}` );
+			assert.ok( ! a.model || [ 'turtle', 'ray', 'fish', 'dolphin', 'seal' ].includes( a.model ), `modèle ${a.model}` );
 
 		}
+
+		for ( const s of world.lightSpots || [] ) assert.ok( pois.has( s.poi ), `lumière ${s.poi}` );
+		for ( const s of world.sounds || [] ) assert.ok( [ 'boat', 'surf', 'crunch', 'whale' ].includes( s.type ), `son ${s.type}` );
 
 	} );
 
@@ -64,6 +69,31 @@ test( 'Caraïbes : mur vertical, sillons de sable, plaine de l\'épave', () => {
 	const e = caribbean.features.find( ( f ) => f.type === 'wreck' );
 	assert.ok( hf.sandiness( e.x, e.z ) > 0.8 );
 	assert.ok( - hf.height( e.x, e.z ) > 10 && - hf.height( e.x, e.z ) < 15 );
+
+} );
+
+test( 'Hawaï : tunnel praticable, pente de lave, mantas sous les lumières', () => {
+
+	const hf = createHeightfield( hawaii.terrain, hawaii.seed );
+	const T = hawaii.terrain.tubes[ 0 ];
+	// Le fond sous la voûte est plat (on y nage) et couvert ; dehors, il ne l'est pas.
+	for ( let i = 1; i < T.points.length; i ++ ) {
+
+		const [ ax, az ] = T.points[ i - 1 ], [ bx, bz ] = T.points[ i ];
+		const mx = ( ax + bx ) / 2, mz = ( az + bz ) / 2;
+		assert.ok( hf.covered( mx, mz ) > 0.9 );
+		assert.ok( Math.abs( hf.height( mx - 1.5, mz ) - hf.height( mx + 1.5, mz ) ) < 0.8, 'fond plat' );
+
+	}
+
+	assert.equal( hf.covered( T.points[ 0 ][ 0 ] + 12, T.points[ 0 ][ 1 ] ), 0 );
+	// Pente de lave : de 20 à 40 m sur une cinquantaine de mètres (pas un mur vertical).
+	const zW = - hf.wallDistance( 0, 0 );
+	const drop = hf.height( 0, zW - 5 ) - hf.height( 0, zW + 45 );
+	assert.ok( drop > 15 && drop < 30, `dénivelé ${drop}` );
+	// Les mantas se nourrissent la nuit au site des lumières.
+	const manta = hawaii.animals.find( ( a ) => a.species === 'mobula-alfredi' );
+	assert.ok( manta.tune.feeder && hawaii.lightSpots.some( ( s ) => s.poi === manta.poi ) );
 
 } );
 

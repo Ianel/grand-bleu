@@ -43,11 +43,13 @@ src/ocean/            absorption (JS pur), waterMedium (TSL), lighting, surface,
                       lightShafts, particles, currents (houle)
 src/world/            noise, heightfield, terrainMesh, placement, floraTypes (JS pur, testés),
                       zone.worker.js, zones (chargement par zones de 64 m), flora, terrain,
-                      coralGeometry, floraGeometry, features (arches, surplombs), assets
-                      (manifeste de modèles), boat, coralDamage (corail abîmé au contact)
+                      coralGeometry, floraGeometry, features (arches, surplombs, épaves), lavaTube
+                      (tunnel), lightSpots (projecteurs de nuit, plancton), assets (manifeste de
+                      modèles), boat, coralDamage (corail abîmé au contact)
 src/fauna/            boidsCore, animalBrain (JS pur), boids.worker.js, fishGeometry, schools,
-                      residents (poissons d'abri, animés en shader), animals, animalModels
-src/worlds/           great-barrier-reef.js, caribbean.js (config, fiches d'espèces), catalog.js (menu)
+                      residents (poissons d'abri, animés en shader), animals, animalModels,
+                      mammalModels (dauphin, phoque)
+src/worlds/           great-barrier-reef.js, caribbean.js, hawaii.js (config, fiches), catalog.js (menu)
 src/audio/            audioEngine, ambience (houle), breathing, spatial (sons localisés HRTF)
 src/xr/               session (bouton VR + repli WebGL), controllers
 tests/                tests `node --test` (logique pure)
@@ -111,7 +113,17 @@ URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=
   animaux : `animals.list` (avec `species`). L'observation lit ces trois sources.
 - Ajouter un monde : `src/worlds/<id>.js` + `available: true` dans `catalog.js`. Tout ce qui varie
   passe par la config : palettes en ligne, `scale` par type de flore, `terrain.grooves` (sillons),
-  `terrain.colors`, `mapLabels`, animaux = archétype (`kind`) + réglages (`tune`) + modèle
-  (`model`: turtle, ray, fish) + `flap`. `tests/worlds.test.js` vérifie le contrat d'un monde.
+  `terrain.colors`, `terrain.tubes` (tunnels : fond assombri et aplani), jardins `clear`
+  (clairières), `mapLabels`, `lightSpots` (projecteurs de nuit), animaux = archétype (`kind`) +
+  réglages (`tune`, dont `feeder` : boucles sous les lumières la nuit) + modèle (`model`: turtle,
+  ray, fish, dolphin, seal ; `shape` de la raie : manta) + `flap` + `pod` (groupe qui suit un
+  meneur). Sons : `boat`, `surf`, `crunch`, `whale`. `tests/worlds.test.js` vérifie le contrat.
 - Monde chargé : `?world=`, sinon le dernier choisi (préférences), sinon le premier. Changer de
   monde dans les écrans recharge la page (`switchWorld`) et rouvre l'équipement.
+- Quadrilatères face caméra (particules, plancton) : `right = cross( dir, haut )`, `up = cross( right,
+  dir )` (dir = caméra → point). L'ordre inverse donne une face arrière, éliminée sans erreur.
+- L'eau diffuse la lumière du jour partout : une paroi à l'ombre (intérieur d'un tunnel) met
+  `fog = false` et `outputNode = shadedWaterFog( lumière )` ; `water.enclosed` éteint la diffusion
+  autour d'un plongeur sous une voûte (`hf.enclosed`, mis à jour dans la boucle).
+- `PointLight.colorNode` est une couleur (× atténuation de distance) : l'intensité y est portée
+  (`lightSpots.js`), avec l'absorption lumière → objet.

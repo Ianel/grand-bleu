@@ -298,6 +298,72 @@ départ de la Grande Barrière (78 appels), après allègement de cette forêt.
 - Les points blancs de la raie ne se voient que de près.
 - Non testé : à l'écran, Quest 3.
 
+## Phase 4 — mondes : Hawaï terminé, en attente de validation (Nosy Be ensuite)
+
+### Ce qui a été fait (Hawaï, côte de Kona)
+
+- **Monde** `src/worlds/hawaii.js` : du sud au nord, baie de sable peu profonde, platier de lave,
+  **doigts de lave** séparés par des chenaux de sable (10-12 m) avec un **tunnel de lave** de 60 m
+  et deux arches, le site des mantas, puis une pente de lave de 20 à 40 m sur du sable, et le grand
+  bleu. Lave noire, peu de corail branchu (coraux en lobes, choux-fleurs). Eau bleu profond
+  (visibilité 30 m), 25 °C. 17 lieux nommés.
+- **Plongée de nuit aux mantas** (choisir « Nuit » à l'équipement) : six projecteurs posés au fond
+  du site des mantas, faisceaux, colonne de plancton attiré par la lumière ; les mantas rejoignent
+  les lumières et font des boucles verticales (sur le dos en haut de la boucle), le ventre blanc
+  éclairé par-dessous. Le jour, elles nagent sur le site.
+- **Faune** (vérifiée pour la région ; le tableau de la spec était juste) : chirurgien jaune,
+  tortue verte (honu), dauphin à long bec (groupe de six au repos dans la baie), phoque moine
+  d'Hawaï (repos au fond, remonte respirer), raie manta de récif ; en plus : requin à pointes
+  blanches (posé sous le surplomb et devant le tunnel), girelle à selle et poisson-papillon grain
+  de mil (endémiques), baliste écharpe (humuhumunukunukuāpuaʻa), idole des Maures, poisson-faucon,
+  chirurgien bagnard, poissons-soldats à l'entrée du tunnel. 13 fiches, statuts UICN vérifiés.
+- **Chant de baleines à bosse**, lointain, synthétisé (phrases de gémissements glissés), sous l'eau.
+- **Moteur, sans rien de propre à un monde** :
+  - forme **tunnel** (`lavaTube.js`) : coque bosselée, intérieur sombre, collision en anneaux ;
+    le relief sous un tunnel est aplani et assombri (`terrain.tubes`) ;
+  - **eau à l'ombre** : la diffusion de l'eau s'éteint autour d'un plongeur sous une voûte et devant
+    les parois intérieures (sinon l'intérieur du tunnel était aussi clair que dehors) ;
+  - **projecteurs de nuit** (`lightSpots.js`, config `lightSpots`) : une lumière ponctuelle
+    toujours présente (éteinte le jour, pas de recompilation), faisceaux, plancton ;
+  - animaux : modèles **dauphin** (battement vertical de la caudale) et **phoque**, forme de raie
+    **manta** (lobes céphaliques, épaules claires, queue courte), archétype **pod** et groupe qui
+    suit un meneur, réglage **feeder** (boucles sous les lumières la nuit) ;
+  - **clairières** (jardin `clear`), couleur des formes (`color`), son `whale`.
+- **Correction pour tous les mondes** : la neige marine (particules en suspension) était invisible
+  depuis la phase 1 — ses quadrilatères étaient tournés à l'envers et éliminés comme faces arrière.
+  Elle apparaît maintenant partout.
+
+### Critères
+
+- « Chaque monde se reconnaît sur une seule capture » : à juger par l'utilisateur sur
+  `docs/captures-hawaii.jpg` (lave noire, tunnel, mantas de nuit).
+- « Aucune modification du moteur propre à un monde » : tenu (options de configuration ;
+  `tests/worlds.test.js` vérifie le contrat des trois mondes).
+- Tests unitaires : 54/54 (dont boucles des mantas, groupe de dauphins, tunnel praticable).
+- Captures : toutes les vues des trois mondes sur les deux backends, aucune erreur de console.
+- Boucle complète (`tools/loop.mjs all`) : réussie sur les deux backends.
+- Parcours de 10 min à 3 m/s dans Hawaï (WebGPU) : 1,78 km, 11 lieux, aucun blocage, aucune
+  erreur ; géométries 115-141, tas JS 56-96 Mo, sans dérive. Saccades (> 50 ms) : 48 la première
+  minute (chargement), puis 2 à 11 par minute, dont deux de 300 ms (cause non identifiée).
+
+### Mesures (indicatives)
+
+Machine partagée pendant les mesures (un Chrome ouvert à l'écran, charge ≈ 8-9) : les chiffres
+absolus sont pessimistes. Dans le même passage, WebGL, qualité moyenne, 1080p, médiane :
+départ Grande Barrière 57 ms, forêt de gorgones des Caraïbes 53 ms, Hawaï départ 44 ms, coraux en
+lobes 50 ms, nuit aux mantas 42 ms. Hawaï n'est pas plus lourd que les autres mondes, malgré la
+lumière ponctuelle du site des mantas (toujours présente). Seule la fin du tableau (WebGL) a été
+conservée.
+
+### Limites connues (honnêtes)
+
+- Pas d'ombres portées : seul le tunnel est assombri (couleurs, eau) ; sous les arches et le
+  surplomb, rien ne change.
+- Les mantas paraissent bleu-cyan sous les projecteurs (le rouge est absorbé sur 3-4 m).
+- Les dauphins ne sautent pas hors de l'eau.
+- Le chant de baleine est une synthèse, pas un enregistrement.
+- Non testé : à l'écran, Quest 3.
+
 ## Journal
 
 - Socle : git, CLAUDE.md, docs, Three.js r187 copié dans `vendor/three/`.
@@ -311,8 +377,9 @@ départ de la Grande Barrière (78 appels), après allègement de cette forêt.
   espèces, photo, carnet IndexedDB) terminée.
 - 2026-12-19 : bateau ajouté sur la carte (position, cap, distance) ; phase 3 validée.
 - 2026-12-19 : phase 4, Caraïbes terminées et validées.
+- 2026-12-19 : phase 4, Hawaï terminé, en attente de validation.
 
 ## Prochaine étape
 
-Validation des Caraïbes par l'utilisateur, puis Hawaï (lave, tunnels, plongée de nuit avec les
-mantas), puis Nosy Be — un monde à la fois, arrêt après chacun.
+Validation d'Hawaï par l'utilisateur, puis Nosy Be (requin-baleine en pleine eau, herbier à
+tortues) — dernier monde de la phase 4.

@@ -1,5 +1,5 @@
 // Formes que la carte de hauteur ne peut pas faire : arches (on nage dessous), surplombs
-// le long du tombant, épaves. Maillages de roche bosselée (matériau du relief), avec leurs propres
+// le long du tombant, épaves, tunnels de lave (lavaTube.js). Maillages de roche bosselée (matériau du relief), avec leurs propres
 // sphères de collision. Peu nombreux : construits au démarrage, masqués selon la distance.
 
 import * as THREE from 'three/webgpu';
@@ -9,6 +9,7 @@ import { terrainMaterial } from './terrain.js';
 import { tubeSponge } from './floraGeometry.js';
 import { seaFan } from './coralGeometry.js';
 import { createRng } from '../core/rng.js';
+import { lavaTube } from './lavaTube.js';
 
 // Colons de l'épave : éponges-tubes et gorgones, couleurs vives (multipliées par leur nuance).
 const GROWTH = [ [ 0.5, 0.2, 0.62 ], [ 0.78, 0.62, 0.15 ], [ 0.62, 0.25, 0.12 ], [ 0.45, 0.15, 0.5 ] ];
@@ -32,7 +33,9 @@ const ROCK = [ 0.2, 0.18, 0.15 ], ALGAE = [ 0.17, 0.2, 0.11 ], CORALLINE = [ 0.3
 const RUST = [ 0.26, 0.14, 0.08 ];
 
 // Bosselage et couleurs (roche, gazon d'algues dessus, algues calcaires roses dessous).
-function roughen( g, seed, amount, base = ROCK ) {
+function roughen( g, seed, amount, base ) {
+
+	base = base || ROCK;
 
 	g.deleteAttribute( 'uv' );
 	g.deleteAttribute( 'normal' );
@@ -72,7 +75,7 @@ function arch( f, seed, colliders ) {
 	}
 
 	const curve = new THREE.CatmullRomCurve3( pts );
-	const g = roughen( new THREE.TubeGeometry( curve, 40, r, 9, false ), seed, r * 0.45 );
+	const g = roughen( new THREE.TubeGeometry( curve, 40, r, 9, false ), seed, r * 0.45, f.color );
 	const mesh = new THREE.Mesh( g, terrainMaterial() );
 	mesh.position.set( f.x, f.y, f.z );
 	mesh.rotation.y = THREE.MathUtils.degToRad( f.yaw ?? 0 );
@@ -106,7 +109,7 @@ function overhang( f, seed, colliders ) {
 
 	}
 
-	const g = roughen( box, seed, 0.5 );
+	const g = roughen( box, seed, 0.5, f.color );
 	g.translate( 0, 0, ( d + 2 ) / 2 - 2 ); // 2 m enfoncés dans la paroi
 	const mesh = new THREE.Mesh( g, terrainMaterial() );
 	mesh.position.set( f.x, f.y, f.z );
@@ -221,7 +224,7 @@ function wreck( f, seed, colliders ) {
 
 }
 
-const BUILD = { arch, overhang, wreck };
+const BUILD = { arch, overhang, wreck, tunnel: ( f, seed, colliders, hf ) => lavaTube( f, seed, colliders, hf, roughen ) };
 
 /**
  * Construit les formes du monde. Les positions sur la paroi (overhang) sont résolues sur le relief :
@@ -252,14 +255,16 @@ export function createFeatures( list, hf, seed ) {
 			f.z = ( lo + hi ) / 2 - 0.5;
 			f.y = yT;
 
-		} else f.y = hf.height( f.x, f.z ) - ( f.sink ?? 0.8 );
+		} else if ( f.points ) { f.x = f.points[ 0 ][ 0 ]; f.z = f.points[ 0 ][ 1 ]; }
+		else f.y = hf.height( f.x, f.z ) - ( f.sink ?? 0.8 );
 
 		const first = colliders.length;
-		const mesh = BUILD[ f.type ]( f, seed + k * 101, colliders );
+		const mesh = BUILD[ f.type ]( f, seed + k * 101, colliders, hf );
 		if ( f.type === 'wreck' ) solids.push( ...colliders.slice( first ) );
 		mesh.name = 'feature.' + f.type;
 		group.add( mesh );
-		items.push( { mesh, x: f.x, z: f.z } );
+		const reach = f.points ? Math.max( ...f.points.map( ( q ) => Math.hypot( q[ 0 ] - f.x, q[ 1 ] - f.z ) ) ) : 0;
+		items.push( { mesh, x: f.x, z: f.z, reach } );
 
 	} );
 
@@ -273,7 +278,7 @@ export function createFeatures( list, hf, seed ) {
 			for ( let i = 0; i < items.length; i ++ ) {
 
 				const it = items[ i ];
-				it.mesh.visible = Math.hypot( it.x - camPos.x, it.z - camPos.z ) < view + 12;
+				it.mesh.visible = Math.hypot( it.x - camPos.x, it.z - camPos.z ) < view + 12 + it.reach;
 
 			}
 

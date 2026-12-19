@@ -18,7 +18,8 @@ fichiers en cache : après une mise à jour, un simple rechargement suffit. Avec
 `python3 -m http.server 8080`, le navigateur peut garder l'ancienne version des modules :
 recharger alors avec **Ctrl+Maj+R**.
 
-Mondes disponibles : Grande Barrière de corail, Caraïbes.
+Mondes disponibles : Grande Barrière de corail, Caraïbes, Hawaï (avec la plongée de nuit aux
+mantas : choisir « Nuit » à l'équipement).
 
 Déroulé : accueil → choix du monde → équipement (combinaison ou non, mode Détente ou Réaliste,
 heure) → mise à l'eau depuis le bateau → plongée → retour par l'échelle (clic gauche) → bilan.

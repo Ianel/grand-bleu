@@ -81,8 +81,10 @@ export function turtleGeometry() {
 /**
  * Raie (aigle de mer…) : disque en losange aux ailes pointues, tête marquée, longue queue fine.
  * Envergure ≈ 1,6, museau vers +z. colors : { back, belly, spots } ; spots : points clairs du dos.
+ * shape : { tail (longueur, 1,3 par défaut), horns (lobes céphaliques de la manta), shoulder
+ * (marque claire en V des épaules de la manta) }.
  */
-export function rayGeometry( colors = {} ) {
+export function rayGeometry( colors = {}, shape = {} ) {
 
 	const back = colors.back || [ 0.12, 0.13, 0.15 ], belly = colors.belly || [ 0.85, 0.85, 0.82 ], spot = colors.spots || null;
 	const N = 18, M = 22;
@@ -112,6 +114,8 @@ export function rayGeometry( colors = {} ) {
 
 			}
 
+			// Manta : épaules claires en V, de part et d'autre de la tête.
+			if ( sy >= 0 && shape.shoulder && u > 0.45 && u < 0.85 && Math.abs( x ) > 0.12 && Math.abs( x ) < 0.5 - ( 0.85 - u ) * 0.6 ) c = shape.shoulder;
 			col.push( ...c );
 
 		}
@@ -139,10 +143,21 @@ export function rayGeometry( colors = {} ) {
 	head.scale( 1.1, 0.75, 1.4 );
 	head.translate( 0, 0.02, 0.44 );
 	parts.push( paint( head, () => back ) );
-	const tail = new THREE.CylinderGeometry( 0.004, 0.016, 1.3, 5 );
+	const tl = shape.tail ?? 1.3;
+	const tail = new THREE.CylinderGeometry( 0.004, 0.016, tl, 5 );
 	tail.rotateX( Math.PI / 2 );
-	tail.translate( 0, 0.015, - 1.02 );
+	tail.translate( 0, 0.015, - 0.37 - tl / 2 );
 	parts.push( paint( tail, () => back ) );
+	if ( shape.horns ) for ( const side of [ - 1, 1 ] ) {
+
+		// Lobes céphaliques : palettes roulées vers l'avant, de chaque côté de la bouche.
+		const h = new THREE.SphereGeometry( 0.5, 8, 5 );
+		h.scale( 0.035, 0.02, 0.13 );
+		h.rotateY( - side * 0.15 );
+		h.translate( side * 0.085, 0.0, 0.5 );
+		parts.push( paint( h, () => back ) );
+
+	}
 	const g = mergeGeometries( parts );
 	g.computeBoundingSphere();
 	return g;
@@ -185,6 +200,12 @@ export function animalMaterial( kind ) {
 		const wave = sin( phase.sub( lever.mul( 2.2 ) ) ).mul( lever ).mul( 0.42 ).mul( amp );
 		const tail = smoothstep( - 0.4, - 2, p.z ).mul( sin( phase.mul( 0.5 ).add( p.z.mul( 3 ) ) ) ).mul( 0.05 );
 		m.positionNode = p.add( vec3( tail, wave, 0 ) );
+
+	} else if ( kind === 'dolphin' ) {
+
+		// Battement vertical du pédoncule et de la caudale (cétacé), le corps avant reste droit.
+		const amount = smoothstep( 0.05, - 0.55, p.z ).mul( 0.16 ).mul( amp );
+		m.positionNode = p.add( vec3( 0, sin( phase.add( p.z.mul( float( 3 ) ) ) ).mul( amount ), 0 ) );
 
 	} else {
 

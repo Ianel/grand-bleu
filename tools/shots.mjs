@@ -40,7 +40,18 @@ const SHOTS = [
 	{ world: 'caribbean', name: 'car-eponges', pos: '-180,-14,124', look: '180,-15' },
 	{ world: 'caribbean', name: 'car-plaine', pos: '60,-6,-218', look: '180,-15' },
 	{ world: 'caribbean', name: 'car-herbier', pos: '-60,-3,-405', look: '180,-25' },
-	{ world: 'caribbean', name: 'car-cornes', pos: '150,-2,-445', look: '180,-25' }
+	{ world: 'caribbean', name: 'car-cornes', pos: '150,-2,-445', look: '180,-25' },
+	{ world: 'hawaii', name: 'haw-depart', pos: '34,-6,-76', look: '160,-25' },
+	{ world: 'hawaii', name: 'haw-doigts', pos: '-380,-7,-40', look: '180,-30' },
+	{ world: 'hawaii', name: 'haw-tunnel-entree', pos: '-195,-8,-148', look: '180,-12' },
+	{ world: 'hawaii', name: 'haw-tunnel-dedans', pos: '-193,-9,-116', look: '180,-5' },
+	{ world: 'hawaii', name: 'haw-arche', pos: '-265,-15,87', look: '210,0' },
+	{ world: 'hawaii', name: 'haw-pente', pos: '-20,-27,142', look: '270,-5' },
+	{ world: 'hawaii', name: 'haw-lobes', pos: '50,-10,52', look: '180,-25' },
+	{ world: 'hawaii', name: 'haw-baie', pos: '280,-2,-400', look: '180,-15' },
+	{ world: 'hawaii', name: 'haw-mantas-nuit', pos: '40,-10.6,-63.5', look: '180,50', extra: '&time=night' },
+	{ world: 'hawaii', name: 'haw-mantas-jour', pos: '40,-10,-69', look: '180,18' },
+	{ world: 'hawaii', name: 'haw-surface-bateau', pos: '28,0.6,-40', look: '180,2' }
 ];
 
 const which = process.argv[ 2 ] || 'all';

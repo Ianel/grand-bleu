@@ -48,6 +48,15 @@ export function createHeightfield( terrainConfig, seed ) {
 	// Sillons de sable perpendiculaires au bord (« éperons et sillons ») : entre les distances
 	// signées from et to, tous les spacing m, largeur relative width, creusés de depth m.
 	const grooves = terrainConfig.grooves || null;
+	// Tunnels (tubes de lave) : chemins [[x, z], …] et rayon ; le fond qu'ils couvrent est à
+	// l'ombre (moins de lumière) et sans flore. Segments précalculés.
+	const tubes = ( terrainConfig.tubes || [] ).map( ( t ) => {
+
+		const xs = t.points.map( ( p ) => p[ 0 ] ), zs = t.points.map( ( p ) => p[ 1 ] );
+		const m = t.radius + 4;
+		return { radius: t.radius, pts: t.points, box: [ Math.min( ...xs ) - m, Math.min( ...zs ) - m, Math.max( ...xs ) + m, Math.max( ...zs ) + m ] };
+
+	} );
 	const nWall = createSimplex2( seed + 11 );
 	const nDetail = createSimplex2( seed + 23 );
 	const nSand = createSimplex2( seed + 37 );
@@ -102,7 +111,9 @@ export function createHeightfield( terrainConfig, seed ) {
 
 		const t = wallDistance( x, z );
 		let y = sampleProfile( profile, t );
-		if ( grooves ) y -= grooves.depth * groove( x, z, t );
+		// Sous un tunnel et autour : fond aplani (pas de sillon ni de gros relief sous la voûte).
+		const flat = tubes.length ? covered( x, z, 2.5 ) : 0;
+		if ( grooves ) y -= grooves.depth * groove( x, z, t ) * ( 1 - flat );
 
 		for ( let i = 0; i < peaks.length; i ++ ) {
 
@@ -116,7 +127,7 @@ export function createHeightfield( terrainConfig, seed ) {
 		}
 
 		const sand = sandiness( x, z );
-		const amp = detail.amplitude * ( 1 - sand ) + detail.sandAmplitude * sand;
+		const amp = ( detail.amplitude * ( 1 - sand ) + detail.sandAmplitude * sand ) * ( 1 - 0.8 * flat );
 		y += amp * fbm2( nDetail, x * detail.scale, z * detail.scale, 4 );
 		// Détail fin du récif (blocs, rainures), atténué sur le sable.
 		if ( detail.fine ) y += detail.fine * ( 1 - sand * 0.8 ) * fbm2( nDetail, x * detail.fineScale + 31, z * detail.fineScale - 17, 2 );
@@ -136,6 +147,36 @@ export function createHeightfield( terrainConfig, seed ) {
 
 	}
 
-	return { height, normal, wallDistance, sandiness, colors: terrainConfig.colors || null };
+	/** Plongeur sous la voûte d'un tunnel : couverture (0 à 1) si y est sous le haut du tunnel. */
+	function enclosed( x, y, z ) {
+
+		const c = tubes.length ? covered( x, z ) : 0;
+		return c > 0 && y < height( x, z ) + roofOf * 1.3 ? c : 0;
+
+	}
+
+	let roofOf = 0; // rayon du dernier tunnel trouvé par covered()
+
+	/** 1 sous un tunnel (élargi de extra m), 0 dehors ; transition sur 1 m au bord. */
+	function covered( x, z, extra = 0 ) {
+
+		let best = 0;
+		for ( const t of tubes ) for ( let i = 1; i < t.pts.length; i ++ ) {
+
+			if ( x < t.box[ 0 ] || z < t.box[ 1 ] || x > t.box[ 2 ] || z > t.box[ 3 ] ) break;
+			const [ ax, az ] = t.pts[ i - 1 ], [ bx, bz ] = t.pts[ i ];
+			const dx = bx - ax, dz = bz - az;
+			const u = Math.max( 0, Math.min( 1, ( ( x - ax ) * dx + ( z - az ) * dz ) / ( dx * dx + dz * dz ) ) );
+			const d = Math.hypot( x - ax - dx * u, z - az - dz * u );
+			const c = smooth( Math.min( Math.max( t.radius + extra - d, 0 ), 1 ) );
+			if ( c > best ) { best = c; roofOf = t.radius; }
+
+		}
+
+		return best;
+
+	}
+
+	return { height, normal, wallDistance, sandiness, covered, enclosed, colors: terrainConfig.colors || null };
 
 }

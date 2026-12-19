@@ -58,6 +58,8 @@ export function placeZone( hf, cfg, seed, ix, iz, x0, z0, size ) {
 		const palette = Array.isArray( spec.palette ) ? spec.palette : PALETTES[ spec.palette ];
 		const typeScale = spec.scale ?? 1;
 		const rng = createRng( zoneSeed( seed, ti, ix, iz ) );
+		// Clairières (jardin clear: true) : rien d'autre que ce que le jardin y fait pousser.
+		const clearings = ( cfg.gardens || [] ).filter( ( g ) => g.clear );
 		const zone = createSimplex2( seed + 100 + ti );
 		const mats = [], cols = [], anc = [];
 
@@ -103,6 +105,8 @@ export function placeZone( hf, cfg, seed, ix, iz, x0, z0, size ) {
 				hf.normal( x, z, nrm );
 				const slope = 1 - nrm[ 1 ];
 				if ( slope > ( spec.maxSlope ?? 1 ) || slope < ( spec.minSlope ?? 0 ) ) continue;
+				if ( hf.covered( x, z ) > 0.2 ) continue; // pas de flore sous un tunnel
+				if ( ! inGarden && clearings.some( ( g ) => Math.hypot( x - g.x, z - g.z ) < g.radius ) ) continue;
 				const sand = hf.sandiness( x, z );
 				if ( ! allowSand && ( spec.onSand ? sand < 0.35 + rng() * 0.2 : spec.type !== 'rock' && sand > 0.7 + rng() * 0.25 ) ) continue;
 				emit( x, y, z, false, scaleMul );

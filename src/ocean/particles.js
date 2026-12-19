@@ -58,8 +58,9 @@ export function createParticles( { count = 600, box = 22, lighting, current = [ 
 		const rel = mod( base.sub( cameraPosition ), box ).sub( box / 2 );
 		const center = cameraPosition.add( rel );
 		const dir = normalize( rel );
-		const right = normalize( cross( vec3( 0, 1, 0 ), dir ) );
-		const up = cross( dir, right );
+		// Face tournée vers la caméra (droite = dir × haut ; l'ordre inverse donne une face arrière).
+		const right = normalize( cross( dir, vec3( 0, 1, 0 ) ) );
+		const up = cross( right, dir );
 		const size = seed.w.mul( 0.022 ).add( 0.008 );
 		return center.add( right.mul( corner.x ).add( up.mul( corner.y ) ).mul( size ) );
 

@@ -25,7 +25,9 @@ export const water = {
 	skyZenith: uniform( new THREE.Color( 0.22, 0.42, 0.85 ) ),
 	skyHorizon: uniform( new THREE.Color( 0.72, 0.84, 0.95 ) ),
 	skyLight: uniform( 1 ),                                    // luminance de la diffusion
-	causticStrength: uniform( 1 )
+	causticStrength: uniform( 1 ),
+	// Plongeur sous une voûte (tunnel) : l'eau proche n'est pas éclairée, sa diffusion s'éteint.
+	enclosed: uniform( 0 )
 };
 
 const IOR_WATER = 1.333;
@@ -112,9 +114,10 @@ export const skyRadiance = Fn( ( [ dir ] ) => {
 
 /**
  * Nœud de brouillard aquatique (scene.fogNode) : absorption + diffusion sur le trajet
- * point → caméra, limité à la partie immergée du segment.
+ * point → caméra, limité à la partie immergée du segment. light : part de la lumière du jour
+ * qui éclaire l'eau devant l'objet (1 en eau libre, faible au fond d'un tunnel).
  */
-export const waterFog = Fn( () => {
+const makeFog = ( light ) => Fn( () => {
 
 	const p = positionWorld;
 	const cam = cameraPosition;
@@ -127,7 +130,9 @@ export const waterFog = Fn( () => {
 	const T = exp( water.extinction.negate().mul( dw ) );
 	const dirY = p.y.sub( cam.y ).div( d );
 	const depthEff = max( camDepth.sub( dirY.mul( min( dw, 12 ) ).mul( 0.5 ) ), 0 );
-	const Linf = inscatter( depthEff, dirY );
+	// Sous une voûte, l'eau proche du plongeur est dans l'ombre ; la lumière des bouches reste visible.
+	const lit = light.mul( float( 1 ).sub( water.enclosed.mul( exp( d.mul( - 0.12 ) ) ) ) );
+	const Linf = inscatter( depthEff, dirY ).mul( lit );
 	// Adaptation de l'œil (constance des couleurs) : le plongeur perçoit un peu plus de rouge
 	// que la physique n'en laisse passer. Gain plafonné pour qu'à 30 m tout reste bleu.
 	const adapt = clamp( pow( downwelling( camDepth ), vec3( - 0.25 ) ), vec3( 1 ), vec3( 1.8, 1.12, 1 ) );
@@ -137,6 +142,14 @@ export const waterFog = Fn( () => {
 	return vec4( mix( col, water.skyHorizon.mul( water.skyLight ), airF.mul( 0.8 ) ), output.a );
 
 } );
+
+export const waterFog = makeFog( float( 1 ) );
+
+/**
+ * Eau d'un matériau dans l'ombre (paroi intérieure d'un tunnel) : material.fog = false et
+ * material.outputNode = shadedWaterFog( lumière ), lumière entre 0 et 1 par fragment.
+ */
+export const shadedWaterFog = ( light ) => makeFog( light )();
 
 /** Fond de scène : grand bleu sous l'eau, ciel au-dessus. */
 export const waterBackground = Fn( () => {
