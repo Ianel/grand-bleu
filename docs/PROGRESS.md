@@ -419,7 +419,7 @@ herbes allégées ensuite (410 k triangles). Après allègement, seule la captur
 - Pas de plongée de nuit particulière à Nosy Be.
 - Non testé : à l'écran, Quest 3.
 
-## Phase 5 — finition : terminée, en attente de validation
+## Phase 5 — finition : validée par l'utilisateur le 2026-12-19
 
 ### Ce qui a été fait
 
@@ -512,7 +512,7 @@ Mesuré en jeu réel (pas figé), 1080p, navigateur sans écran sur l'Intel HD 6
 - 2026-12-19 : phase 4, Caraïbes terminées et validées.
 - 2026-12-19 : phase 4, Hawaï terminé et validé.
 - 2026-12-19 : phase 4, Nosy Be terminé et validé ; phase 4 validée.
-- 2026-12-19 : phase 5 terminée, en attente de validation ; jeu en ligne sur https://ianel.github.io/grand-bleu/.
+- 2026-12-19 : phase 5 terminée et validée ; jeu en ligne sur https://ianel.github.io/grand-bleu/.
 
 ## Prochaine étape
 
