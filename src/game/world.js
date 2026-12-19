@@ -16,6 +16,7 @@ import { createFeatures } from '../world/features.js';
 import { floraWarmupMeshes } from '../world/flora.js';
 import { loadAssets } from '../world/assets.js';
 import { createBoat } from '../world/boat.js';
+import { createCoralDamage } from '../world/coralDamage.js';
 import { createResidents } from '../fauna/residents.js';
 import { createAnimals } from '../fauna/animals.js';
 import { createSchools } from '../fauna/schools.js';
@@ -43,6 +44,7 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 	// --- Relief et flore : zones de 64 m générées en worker ---
 	const hf = createHeightfield( world.terrain, world.seed );
 	const residents = createResidents( world.residents || [] );
+	let damage = null;
 	status( 'Dessin de la carte…' );
 	const map = createMap( world, hf );
 	// Modèles externes du manifeste (s'il y en a) avant la construction des premières zones.
@@ -52,9 +54,10 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 		scene, world, visibility: world.water.visibility,
 		density: QUALITY[ params.quality || 'medium' ].coralDensity,
 		workerUrl: new URL( '../world/zone.worker.js', import.meta.url ),
-		onBuilt: ( z ) => residents.attach( z ),
+		onBuilt: ( z ) => { residents.attach( z ); if ( damage ) damage.reapply( z ); },
 		onDispose: ( z ) => residents.detach( z )
 	} );
+	damage = createCoralDamage( zones );
 	const features = createFeatures( world.features || [], hf, world.seed );
 	scene.add( features.group );
 	zones.extraColliders = features.colliders;
@@ -100,7 +103,7 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 	scene.add( animals.group );
 
 	return {
-		world, hf, zones, features, residents, map, lighting, surface, particles, shafts, bubbles, boat,
+		world, hf, zones, features, residents, damage, map, lighting, surface, particles, shafts, bubbles, boat,
 		schools, animals, qualityKey,
 		get caustics() {
 

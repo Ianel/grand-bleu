@@ -11,6 +11,7 @@ export function createRecord( { world, worldName, mode, wetsuit, time, start = D
 		species: [],             // identifiants d'espèces observées pendant cette plongée
 		pois: [],                // lieux visités
 		photos: 0,
+		coral: 0,                // colonies de corail abîmées par contact
 		safety: null,            // copie des événements de sécurité
 		end: null                // 'boat' (remonté à bord), 'air' (panne d'air), 'quit'
 	};

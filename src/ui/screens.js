@@ -214,7 +214,8 @@ export function createScreens( { worlds } ) {
 				[ 'Air', r.mode === 'realistic' ? `${Math.round( r.airStart )} → ${Math.round( r.airEnd )} bar` : 'illimité (Détente)' ],
 				[ 'Lieux visités', extra.poiNames.length ? extra.poiNames.join( ', ' ) : 'aucun' ],
 				[ 'Espèces observées', extra.speciesNames.length ? extra.speciesNames.join( ', ' ) + ( extra.newSpecies ? ` (${extra.newSpecies} nouvelle${extra.newSpecies > 1 ? 's' : ''})` : '' ) : 'aucune' ],
-				[ 'Photos', String( r.photos ) ]
+				[ 'Photos', String( r.photos ) ],
+				[ 'Coraux abîmés', r.coral ? `${r.coral} (à éviter : le corail est vivant)` : 'aucun, bravo' ]
 			];
 			if ( r.mode === 'realistic' ) {
 

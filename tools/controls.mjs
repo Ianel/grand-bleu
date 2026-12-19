@@ -153,14 +153,28 @@ for ( const backend of backends ) {
 	} );
 	check( 'M sur clavier AZERTY ouvre et ferme la carte', azerty );
 
-	for ( const [ key, word ] of [ [ 'KeyR', 'Scooter' ], [ 'Tab', 'Ordinateur' ], [ 'KeyL', 'Carnet' ] ] ) {
-
-		await page.keyboard.press( key );
-		await page.waitForTimeout( 200 );
-		d = await state();
-		check( `${key} : message « ${word} »`, d.toast.includes( word ), d.toast );
-
-	}
+	// R : scooter en marche puis arrêté (2,5 m/s, visible devant soi).
+	await page.keyboard.press( 'KeyR' );
+	await page.waitForTimeout( 200 );
+	const on = await page.evaluate( () => window.__game.controller.state.scooter && window.__game.scene.getObjectByName( 'scooter' ).visible );
+	await page.keyboard.press( 'KeyR' );
+	await page.waitForTimeout( 200 );
+	const off = await page.evaluate( () => ! window.__game.controller.state.scooter );
+	check( 'KeyR : scooter en marche puis arrêté', on && off );
+	// Tab : le bras gauche amène l'ordinateur devant les yeux, puis le repose.
+	const armY = () => page.evaluate( () => window.__game.scene.getObjectByName( 'wristComputer' ).parent.position.y );
+	const y0 = await armY();
+	await page.keyboard.press( 'Tab' );
+	await page.waitForTimeout( 900 );
+	const y1 = await armY();
+	await page.keyboard.press( 'Tab' );
+	await page.waitForTimeout( 900 );
+	const y2 = await armY();
+	check( 'Tab : ordinateur en gros plan puis reposé', y1 > y0 + 0.1 && Math.abs( y2 - y0 ) < 0.05, `bras ${y0.toFixed( 2 )} → ${y1.toFixed( 2 )} → ${y2.toFixed( 2 )} m` );
+	await page.keyboard.press( 'KeyL' );
+	await page.waitForTimeout( 200 );
+	d = await state();
+	check( 'KeyL : message « Carnet »', d.toast.includes( 'Carnet' ), d.toast );
 
 	// Regard : glisser avec le bouton gauche (ou mouvement si le pointeur est capturé).
 	await page.mouse.move( 640, 360 ); // placement (compte comme un regard si le pointeur est capturé)

@@ -16,6 +16,7 @@ import { createController } from './player/controller.js';
 import { createBreathing, updateBreathing } from './player/breathing.js';
 import { createBody } from './player/body.js';
 import { createWristComputer } from './player/wristComputer.js';
+import { createScooter } from './player/scooter.js';
 import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
 import { createScreens } from './ui/screens.js';
@@ -63,6 +64,12 @@ async function main() {
 	const body = createBody( { camera, rig: playerRig } );
 	const computer = createWristComputer( body.left );
 	const readout = {};
+	const scooter = createScooter( camera );
+	const touch = { type: null, fresh: false };
+	let touchTimer = 0, scratchTimer = 0;
+	const scratchEl = document.createElement( 'div' );
+	scratchEl.id = 'scratch';
+	document.body.appendChild( scratchEl );
 	let closeUp = false; // Tab : ordinateur en gros plan
 	await W.warmup();
 
@@ -112,7 +119,7 @@ async function main() {
 	} ) ) : null;
 
 	let lastBcd = 0;
-	const LATER = { photo: 'Appareil photo', scooter: 'Scooter', logbook: 'Carnet' };
+	const LATER = { photo: 'Appareil photo', logbook: 'Carnet' };
 	// Retour visuel des commandes (et annonce de celles pas encore prêtes).
 	function feedback( intents ) {
 
@@ -159,6 +166,12 @@ async function main() {
 
 		if ( free ) feedback( intents );
 		if ( free && intents.pressed.computer ) closeUp = ! closeUp;
+		if ( free && intents.pressed.scooter ) {
+
+			controller.state.scooter = scooter.toggle();
+			toast( scooter.on ? 'Scooter en marche' : 'Scooter arrêté' );
+
+		}
 		if ( intents.pressed.map && ! input.xrActive ) map.toggle( playerInfo, visited );
 
 		// Menus et mise à l'eau : le plongeur ne nage pas (le monde continue de vivre).
@@ -177,8 +190,30 @@ async function main() {
 		announce( dt );
 		if ( ! input.enabled && map.open ) map.hide();
 		map.update( dt, playerInfo, visited );
-		if ( controller.state.coralContact && coralWarn <= 0 ) { coralWarn = 30; computer.remind( 'Corail : distance !' ); }
-		coralWarn -= dt;
+		// Contact avec le récif : corail abîmé, rappel discret, égratignure sans combinaison.
+		touchTimer -= dt; scratchTimer -= dt; coralWarn -= dt;
+		if ( controller.state.coralContact && touchTimer <= 0 && dive.state.active ) {
+
+			touchTimer = 0.4;
+			const c = controller.state.contact;
+			W.damage.touch( c[ 0 ], c[ 1 ], c[ 2 ], touch );
+			if ( touch.type ) {
+
+				if ( touch.fresh ) dive.state.record.coral ++;
+				if ( coralWarn <= 0 ) { coralWarn = 30; computer.remind( 'Corail : distance !' ); }
+				if ( ! dive.state.choices.wetsuit && scratchTimer <= 0 ) {
+
+					scratchTimer = 2;
+					scratchEl.classList.remove( 'on' );
+					void scratchEl.offsetWidth; // relance l'animation
+					scratchEl.classList.add( 'on' );
+					computer.remind( 'Égratignure', 3 );
+
+				}
+
+			}
+
+		}
 		residents.update( camPos );
 		particles.update( camera );
 		boat.update( t, camPos.y );
@@ -192,7 +227,9 @@ async function main() {
 		schools.update( dt, playerInfo );
 		animals.update( dt, playerInfo, world.water.visibility * 1.6 );
 		sound.update( dt, camPos, camera );
-		body.update( dt, closeUp && ! dive.busy, controller.state.speed, controller.state.pitch, input.xrActive );
+		body.update( dt, closeUp && ! dive.busy, controller.state.speed * ( scooter.on ? 0.15 : 1 ), controller.state.pitch, input.xrActive );
+		scooter.update( dt, controller.state.speed );
+		sound.setScooter( scooter.on, controller.state.speed );
 		computer.update( dt, dive.readout( readout ) );
 
 	} } );
@@ -221,6 +258,8 @@ async function main() {
 		lighting.setLamp( choices.time === 'night' );
 		map.hide();
 		closeUp = false;
+		scooter.set( false );
+		controller.state.scooter = false;
 		body.setWetsuit( choices.wetsuit );
 		dive.begin( choices, { pos: params.pos, look: params.look } );
 		play();
@@ -258,7 +297,7 @@ async function main() {
 
 	}
 
-	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio: sound.audio, map, controller, hf, THREE, lighting, input, schools, dive, screens };
+	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio: sound.audio, map, controller, hf, THREE, lighting, input, schools, dive, screens, W };
 	window.__ready = true; // lu par tools/shots.mjs
 
 }

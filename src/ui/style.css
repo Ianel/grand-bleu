@@ -322,3 +322,22 @@ h1 {
 	pointer-events: none;
 	z-index: 12;
 }
+
+/* Égratignure (sans combinaison, contact avec le corail) : léger voile rouge sur les bords. */
+#scratch {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	z-index: 11;
+	opacity: 0;
+	background: radial-gradient(ellipse at center, transparent 55%, rgba(170, 30, 20, 0.45) 100%);
+}
+
+#scratch.on {
+	animation: scratch 1.4s ease-out;
+}
+
+@keyframes scratch {
+	0% { opacity: 1; }
+	100% { opacity: 0; }
+}

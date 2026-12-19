@@ -7,12 +7,12 @@ import { createDiver, netBuoyancyForce, totalMass, neutralBcdGas, pressureBar, S
 import { surgeForce } from '../ocean/currents.js';
 
 const DRAG_K = 0.5 * SEAWATER_DENSITY * 0.9 * 0.12;   // ½ ρ Cd A ≈ 55 N/(m/s)²
-const CRUISE = 0.8, SPRINT = 1.3;                       // m/s
+const CRUISE = 0.8, SPRINT = 1.3, SCOOTER = 2.5;        // m/s
 const VERTICAL = 0.5;                                   // m/s (Espace / C)
 // Les palmes visent une vitesse cible : réponse en ~0,5 s quand on nage, glisse de ~2,5 s
 // quand on relâche (le plongeur freine en douceur). Force des palmes plafonnée.
 const RESPONSE = 0.5, GLIDE = 2.5;
-const F_MAX = 120, F_MAX_SPRINT = 170;                  // N
+const F_MAX = 120, F_MAX_SPRINT = 170, F_SCOOTER = 300; // N
 const RADIUS = 0.45;
 const BCD_RATE = 0.0025;                                // m³ (à 1 bar) par seconde d'appui
 
@@ -29,7 +29,9 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 	const nrm = [ 0, 0, 0 ];
 	const state = {
 		yaw: 0, pitch: 0, depth: 0, speed: 0, buoyancy: 0, lung: 0, effort: 0,
-		coralContact: false, // vrai pendant l'image où le plongeur heurte un corail vivant (pas la roche)
+		coralContact: false, // vrai pendant l'image où le plongeur heurte un corail ou un rocher du récif
+		contact: [ 0, 0, 0 ], // centre de la sphère heurtée
+		scooter: false,       // scooter sous-marin en marche (2,5 m/s, effort faible)
 		vel, diver, assist, comfortScale: 1
 	};
 	const mass = totalMass( diver ) + 30; // + masse d'eau entraînée
@@ -80,7 +82,12 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 				p.x += nx * push; p.y += ny * push; p.z += nz * push;
 				const vn = vel.x * nx + vel.y * ny + vel.z * nz;
 				if ( vn < 0 ) { vel.x -= vn * nx; vel.y -= vn * ny; vel.z -= vn * nz; }
-				if ( vn < - 0.15 && data !== colliders.extraColliders ) state.coralContact = true;
+				if ( vn < - 0.15 && data !== colliders.extraColliders ) {
+
+					state.coralContact = true;
+					state.contact[ 0 ] = data[ i ]; state.contact[ 1 ] = data[ i + 1 ]; state.contact[ 2 ] = data[ i + 2 ];
+
+				}
 
 			}
 
@@ -131,7 +138,7 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 			state.depth = depth;
 
 			// Poussée des palmes vers la vitesse voulue (+ compensation de la traînée).
-			const vMax = intents.sprint ? SPRINT : CRUISE;
+			const vMax = state.scooter ? SCOOTER : intents.sprint ? SPRINT : CRUISE;
 			const mx = THREE.MathUtils.clamp( intents.move.x, - 1, 1 ), my = THREE.MathUtils.clamp( intents.move.y, - 1, 1 );
 			const up = THREE.MathUtils.clamp( intents.ascend, - 1, 1 );
 			target.set( 0, 0, 0 ).addScaledVector( fwd, my * vMax ).addScaledVector( right, mx * vMax * 0.6 );
@@ -139,9 +146,9 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 			const active = mx !== 0 || my !== 0 || up !== 0;
 			force.subVectors( target, vel ).multiplyScalar( mass / ( active ? RESPONSE : GLIDE ) );
 			if ( active ) force.addScaledVector( target, DRAG_K * target.length() );
-			const fLimit = intents.sprint ? F_MAX_SPRINT : F_MAX;
+			const fLimit = state.scooter ? F_SCOOTER : intents.sprint ? F_MAX_SPRINT : F_MAX;
 			if ( force.length() > fLimit ) force.setLength( fLimit );
-			const effortRaw = Math.min( 1, Math.hypot( mx, my, intents.ascend ) * ( intents.sprint ? 1 : 0.5 ) );
+			const effortRaw = Math.min( 1, Math.hypot( mx, my, intents.ascend ) * ( state.scooter ? 0.15 : intents.sprint ? 1 : 0.5 ) );
 			state.effort += ( effortRaw - state.effort ) * Math.min( 1, dt * 0.5 );
 
 			// Gilet : gonfler / purger ; assistance (mode Détente à venir) : stabilise sans intention verticale.
