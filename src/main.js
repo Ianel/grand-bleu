@@ -14,6 +14,8 @@ import { createGameSound } from './game/sound.js';
 import { createDive } from './game/dive.js';
 import { createController } from './player/controller.js';
 import { createBreathing, updateBreathing } from './player/breathing.js';
+import { createBody } from './player/body.js';
+import { createWristComputer } from './player/wristComputer.js';
 import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
 import { createScreens } from './ui/screens.js';
@@ -58,6 +60,10 @@ async function main() {
 	const controller = createController( { rig: playerRig, camera, hf, colliders: zones, bounds: world.bounds, assist: params.assist, xr } );
 	controller.setPose( p0[ 0 ], Math.max( Math.min( p0[ 1 ], 0.1 ), hf.height( p0[ 0 ], p0[ 2 ] ) + 0.8 ), p0[ 2 ], look[ 0 ], look[ 1 ] );
 	lighting.setLamp( params.lamp || params.time === 'night' );
+	const body = createBody( { camera, rig: playerRig } );
+	const computer = createWristComputer( body.left );
+	const readout = {};
+	let closeUp = false; // Tab : ordinateur en gros plan
 	await W.warmup();
 
 	// --- Respiration, bulles, son ---
@@ -106,7 +112,7 @@ async function main() {
 	} ) ) : null;
 
 	let lastBcd = 0;
-	const LATER = { photo: 'Appareil photo', scooter: 'Scooter', computer: 'Ordinateur de plongée', logbook: 'Carnet' };
+	const LATER = { photo: 'Appareil photo', scooter: 'Scooter', logbook: 'Carnet' };
 	// Retour visuel des commandes (et annonce de celles pas encore prêtes).
 	function feedback( intents ) {
 
@@ -117,7 +123,7 @@ async function main() {
 	}
 
 	// Lieux nommés : annoncés discrètement à la première visite.
-	let coralWarn = 0; // rappel « ne pas toucher le corail » au plus toutes les 90 s
+	let coralWarn = 0; // rappel « ne pas toucher le corail » sur l'ordinateur, au plus toutes les 30 s
 	const visited = new Set();
 	let poiTimer = 0;
 	function announce( dt ) {
@@ -152,6 +158,7 @@ async function main() {
 		}
 
 		if ( free ) feedback( intents );
+		if ( free && intents.pressed.computer ) closeUp = ! closeUp;
 		if ( intents.pressed.map && ! input.xrActive ) map.toggle( playerInfo, visited );
 
 		// Menus et mise à l'eau : le plongeur ne nage pas (le monde continue de vivre).
@@ -170,7 +177,7 @@ async function main() {
 		announce( dt );
 		if ( ! input.enabled && map.open ) map.hide();
 		map.update( dt, playerInfo, visited );
-		if ( controller.state.coralContact && coralWarn <= 0 ) { coralWarn = 90; toast( 'Attention au corail : il est vivant et fragile. Gardez vos distances.', 4000 ); }
+		if ( controller.state.coralContact && coralWarn <= 0 ) { coralWarn = 30; computer.remind( 'Corail : distance !' ); }
 		coralWarn -= dt;
 		residents.update( camPos );
 		particles.update( camera );
@@ -185,6 +192,8 @@ async function main() {
 		schools.update( dt, playerInfo );
 		animals.update( dt, playerInfo, world.water.visibility * 1.6 );
 		sound.update( dt, camPos, camera );
+		body.update( dt, closeUp && ! dive.busy, controller.state.speed, controller.state.pitch, input.xrActive );
+		computer.update( dt, dive.readout( readout ) );
 
 	} } );
 	loop.onFrame = ( dt, ms ) => {
@@ -211,6 +220,8 @@ async function main() {
 		setTimeOfDay( world.light, choices.time );
 		lighting.setLamp( choices.time === 'night' );
 		map.hide();
+		closeUp = false;
+		body.setWetsuit( choices.wetsuit );
 		dive.begin( choices, { pos: params.pos, look: params.look } );
 		play();
 		if ( ! hintShown ) { hintShown = true; setTimeout( () => toast( 'M : carte du récif', 3000 ), ( params.pos ? 0 : 2600 ) + 2500 ); }
