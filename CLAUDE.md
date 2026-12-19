@@ -72,6 +72,7 @@ node tools/controls.mjs [webgpu|webgl|all]          # vérifie chaque commande d
 node tools/explore.mjs [minutes] [m/s] [webgpu|webgl] # parcours long : saccades, mémoire
 node tools/loop.mjs [webgpu|webgl|all]              # boucle complète accueil → bilan → carnet
 node tools/settings.mjs [webgpu|webgl]              # écran Réglages dans le vrai jeu
+node tools/fps.mjs [webgpu|webgl] [qualité]         # img/s et échelle dynamique en jeu réel
 node tools/dist.mjs                                 # dist/ à mettre en ligne (hébergement statique)
 ```
 

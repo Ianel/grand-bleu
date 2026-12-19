@@ -103,6 +103,7 @@ node tools/bench.mjs 1920 1080       # mesures par qualité et backend
 node tools/controls.mjs              # presse chaque touche dans le vrai jeu et vérifie l'effet
 node tools/loop.mjs all              # boucle complète : accueil → plongée → bilan → carnet
 node tools/settings.mjs              # écran Réglages : chaque réglage, touches, persistance
+node tools/fps.mjs webgpu medium     # img/s et échelle de rendu atteinte en jeu réel (1080p)
 node tools/dist.mjs                  # dossier dist/ à mettre en ligne
 ```
 
