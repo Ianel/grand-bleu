@@ -1,5 +1,5 @@
 // Carte du monde (touche M) : relief vu de dessus, lieux nommés (visités ou non), position et cap
-// du plongeur, lieu le plus proche. Superposition 2D : nage et regard continuent carte ouverte.
+// du plongeur, bateau (mouillage, avec sa distance), lieu le plus proche. Superposition 2D : nage et regard continuent carte ouverte.
 // Le fond est calculé une fois au chargement ; le dessus est redessiné 5 fois par seconde,
 // seulement quand la carte est ouverte. Repère : x vers la droite, z vers le bas (le large en bas).
 // En VR, la carte n'est pas affichée (elle viendra sur l'ordinateur de poignet, phase 3).
@@ -49,7 +49,7 @@ export function createMap( world, hf ) {
 	const panel = document.createElement( 'div' );
 	panel.id = 'map';
 	panel.innerHTML = '<div class="map-head"><strong>Carte du récif</strong><span class="map-pos"></span></div>' +
-		'<canvas></canvas><div class="map-foot">● lieu visité   ○ à découvrir   ▲ vous   ' +
+		'<canvas></canvas><div class="map-foot">● lieu visité   ○ à découvrir   ▲ vous   <span class="map-boat">▬</span> bateau   ' +
 		'<span class="map-hint">M : fermer</span></div>';
 	document.body.appendChild( panel );
 	const canvas = panel.querySelector( 'canvas' );
@@ -58,6 +58,9 @@ export function createMap( world, hf ) {
 	const PX = 560;
 	canvas.width = canvas.height = PX;
 	const pois = world.pois || [];
+	const boat = world.boat || null;
+	// Le bateau pointe sa proue (axe local +z, voir src/world/boat.js) selon son cap.
+	const boatAngle = boat ? Math.atan2( Math.cos( boat.heading * Math.PI / 180 ), Math.sin( boat.heading * Math.PI / 180 ) ) : 0;
 	const toPx = ( v ) => ( v + half ) / size * PX;
 
 	// Tampons réutilisés (pas d'allocation à chaque dessin).
@@ -66,6 +69,9 @@ export function createMap( world, hf ) {
 	const boxes = [];
 	ctx.font = '12px system-ui, sans-serif';
 	const widths = pois.map( ( p ) => ctx.measureText( p.name ).width );
+	ctx.font = '600 12px system-ui, sans-serif';
+	// Emprise du nom du bateau (à droite de la coque) : les noms de lieux l'évitent.
+	const boatBox = boat ? [ toPx( boat.x ) + 14, toPx( boat.z ) - 8, toPx( boat.x ) + 16 + ctx.measureText( 'Bateau' ).width, toPx( boat.z ) + 8 ] : null;
 
 	let open = false, timer = 0;
 
@@ -109,7 +115,7 @@ export function createMap( world, hf ) {
 				const lx = c === 0 ? x + 7 : c === 1 ? x - 7 - w : x - w / 2;
 				const ly = c < 2 ? y - h / 2 : c === 2 ? y - 6 - h : y + 6;
 				if ( lx < 2 || lx + w > PX - 2 || ly < 24 || ly + h > PX - 34 ) continue;
-				let free = true;
+				let free = ! boat || lx > boatBox[ 2 ] || lx + w < boatBox[ 0 ] || ly > boatBox[ 3 ] || ly + h < boatBox[ 1 ];
 				for ( let b = 0; b < boxes.length && free; b += 4 ) {
 
 					free = lx > boxes[ b + 2 ] || lx + w < boxes[ b ] || ly > boxes[ b + 3 ] || ly + h < boxes[ b + 1 ];
@@ -123,6 +129,26 @@ export function createMap( world, hf ) {
 				break;
 
 			}
+
+		}
+
+		// Bateau : coque blanche orientée selon son cap, nom à côté (prioritaire sur les lieux).
+		if ( boat ) {
+
+			const bx = toPx( boat.x ), by = toPx( boat.z );
+			ctx.save();
+			ctx.translate( bx, by );
+			ctx.rotate( boatAngle );
+			ctx.beginPath();
+			ctx.moveTo( 11, 0 ); ctx.quadraticCurveTo( 5, - 5, - 8, - 4.5 ); ctx.lineTo( - 8, 4.5 ); ctx.quadraticCurveTo( 5, 5, 11, 0 ); ctx.closePath();
+			ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#123a52'; ctx.lineWidth = 1.5;
+			ctx.fill(); ctx.stroke();
+			ctx.restore();
+			ctx.font = '600 12px system-ui, sans-serif';
+			ctx.textAlign = 'left';
+			ctx.fillStyle = '#ffffff';
+			ctx.fillText( 'Bateau', boatBox[ 0 ], by );
+			ctx.font = '12px system-ui, sans-serif';
 
 		}
 
@@ -145,9 +171,10 @@ export function createMap( world, hf ) {
 		ctx.fillText( '100 m', 12, PX - 16 );
 
 		const depth = Math.max( 0, - player.y ).toFixed( 1 );
-		pos.textContent = near
+		const boatD = boat ? Math.hypot( boat.x - player.x, boat.z - player.z ) : 0;
+		pos.textContent = ( near
 			? `Profondeur ${depth} m · ${nearD < 18 ? 'vous êtes à' : 'près de'} « ${near.name} »${nearD < 18 ? '' : ` (${Math.round( nearD )} m)`}`
-			: `Profondeur ${depth} m`;
+			: `Profondeur ${depth} m` ) + ( boat ? ` · bateau à ${Math.round( boatD )} m` : '' );
 
 	}
 
