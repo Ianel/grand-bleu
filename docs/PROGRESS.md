@@ -364,7 +364,7 @@ conservée.
 - Le chant de baleine est une synthèse, pas un enregistrement.
 - Non testé : à l'écran, Quest 3.
 
-## Phase 4 — mondes : Nosy Be terminé, en attente de validation (fin de la phase 4)
+## Phase 4 — mondes : Nosy Be validé par l'utilisateur le 2026-12-19 (phase 4 terminée)
 
 ### Ce qui a été fait (Nosy Be, Madagascar)
 
@@ -433,7 +433,7 @@ herbes allégées ensuite (410 k triangles). Après allègement, seule la captur
 - 2026-12-19 : bateau ajouté sur la carte (position, cap, distance) ; phase 3 validée.
 - 2026-12-19 : phase 4, Caraïbes terminées et validées.
 - 2026-12-19 : phase 4, Hawaï terminé et validé.
-- 2026-12-19 : phase 4, Nosy Be terminé, en attente de validation.
+- 2026-12-19 : phase 4, Nosy Be terminé et validé ; phase 4 validée.
 
 ## Prochaine étape
 
