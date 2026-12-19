@@ -33,12 +33,15 @@ index.html            point d'entrée, importmap
 vendor/three/         r187 : build/three.{core,webgpu,tsl}.js + examples/jsm (sous-ensemble)
 src/main.js           démarrage, déroulé des écrans, boucle
 src/game/             world (construction de la scène), dive (mise à l'eau, air, fin), sound,
+                      preferences (réglages appliqués au jeu),
                       contact (corail abîmé), observe (espèces, photo), store (IndexedDB)
 src/dive/             air, safety, thermal, record, sightings (JS pur, testés)
-src/core/             engine (renderer remplaçable), loop, quality, input, debug, params, rng
+src/core/             engine (renderer remplaçable), loop, quality, input, debug, params, rng,
+                      settings (réglages du joueur, JS pur, testé)
 src/player/           controller (nage), buoyancy (forces), breathing, bubbles, body (bras, palmes,
                       masque), wristComputer (ordinateur au poignet), scooter
-src/ui/               screens (accueil… bilan), logbook (carnet), toast, map (carte), style.css
+src/ui/               screens (accueil… bilan), settings (écran Réglages), logbook (carnet), toast,
+                      map (carte), style.css
 src/ocean/            absorption (JS pur), waterMedium (TSL), lighting, surface, caustics,
                       lightShafts, particles, currents (houle)
 src/world/            noise, heightfield, terrainMesh, placement, floraTypes (JS pur, testés),
@@ -53,7 +56,8 @@ src/worlds/           great-barrier-reef.js, caribbean.js, hawaii.js, nosy-be.js
 src/audio/            audioEngine, ambience (houle), breathing, spatial (sons localisés HRTF)
 src/xr/               session (bouton VR + repli WebGL), controllers
 tests/                tests `node --test` (logique pure)
-tools/                serve.mjs, shots.mjs, bench.mjs, controls.mjs, explore.mjs, loop.mjs (Playwright, dev)
+tools/                serve.mjs, shots.mjs, bench.mjs, controls.mjs, explore.mjs, loop.mjs, settings.mjs
+                      (Playwright, dev), dist.mjs (dossier à mettre en ligne)
 docs/                 SPEC.md, PROGRESS.md, ASSETS.md
 ```
 
@@ -67,6 +71,8 @@ node tools/bench.mjs 1920 1080                      # mesures (après cd tools &
 node tools/controls.mjs [webgpu|webgl|all]          # vérifie chaque commande dans le vrai jeu
 node tools/explore.mjs [minutes] [m/s] [webgpu|webgl] # parcours long : saccades, mémoire
 node tools/loop.mjs [webgpu|webgl|all]              # boucle complète accueil → bilan → carnet
+node tools/settings.mjs [webgpu|webgl]              # écran Réglages dans le vrai jeu
+node tools/dist.mjs                                 # dist/ à mettre en ligne (hébergement statique)
 ```
 
 URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=x,y,z`,
@@ -127,5 +133,8 @@ URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=
 - L'eau diffuse la lumière du jour partout : une paroi à l'ombre (intérieur d'un tunnel) met
   `fog = false` et `outputNode = shadedWaterFog( lumière )` ; `water.enclosed` éteint la diffusion
   autour d'un plongeur sous une voûte (`hf.enclosed`, mis à jour dans la boucle).
+- Réglages : `src/core/settings.js` (lecture, nettoyage) → `src/game/preferences.js` (application à
+  chaud). Un élément d'interface qui garde le focus caché serait activé par Espace : `screens.hide()`
+  le libère. Les libellés de touches passent par `navigator.keyboard.getLayoutMap()` (AZERTY).
 - `PointLight.colorNode` est une couleur (× atténuation de distance) : l'intensité y est portée
   (`lightSpots.js`), avec l'absorption lumière → objet.
