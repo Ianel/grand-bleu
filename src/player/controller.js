@@ -26,6 +26,7 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 	const tmp = new THREE.Vector3();
 	const target = new THREE.Vector3();
 	const head = new THREE.Vector3();
+	const before = new THREE.Vector3();
 	const nrm = [ 0, 0, 0 ];
 	const state = {
 		yaw: 0, pitch: 0, depth: 0, speed: 0, buoyancy: 0, lung: 0, effort: 0,
@@ -125,10 +126,23 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 			}
 
 			// Regard (souris, manette) ; en VR le casque pilote la caméra, le jeu ne tourne que le rig.
-			state.yaw += intents.look.dx + intents.snapTurn * Math.PI / 6;
+			const turn = intents.look.dx + intents.snapTurn * Math.PI / 6;
+			const turnAroundHead = turn !== 0 && xr.isPresenting();
+			if ( turnAroundHead ) camera.getWorldPosition( before );
+			state.yaw += turn;
 			if ( ! xr.isPresenting() ) state.pitch = THREE.MathUtils.clamp( state.pitch + intents.look.dy, - 1.5, 1.5 );
 			this.applyLook();
 			rig.updateMatrixWorld( true );
+			if ( turnAroundHead ) {
+
+				// VR : tourner autour de la tête, pas du centre de l'espace de jeu (sinon la tête
+				// décrit un arc, très inconfortable).
+				camera.getWorldPosition( tmp );
+				rig.position.x += before.x - tmp.x;
+				rig.position.z += before.z - tmp.z;
+				rig.updateMatrixWorld( true );
+
+			}
 
 			camera.getWorldDirection( fwd );
 			right.crossVectors( fwd, camera.up ).normalize();
@@ -146,9 +160,13 @@ export function createController( { rig, camera, hf, colliders, bounds, assist =
 			const active = mx !== 0 || my !== 0 || up !== 0;
 			force.subVectors( target, vel ).multiplyScalar( mass / ( active ? RESPONSE : GLIDE ) );
 			if ( active ) force.addScaledVector( target, DRAG_K * target.length() );
+			// Nage par gestes (VR) : accélération ajoutée telle quelle, plus la traînée qu'elle vaincrait.
+			const th = intents.thrust;
+			if ( th ) force.add( tmp.set( th.x, th.y, th.z ).multiplyScalar( mass ) );
 			const fLimit = state.scooter ? F_SCOOTER : intents.sprint ? F_MAX_SPRINT : F_MAX;
 			if ( force.length() > fLimit ) force.setLength( fLimit );
-			const effortRaw = Math.min( 1, Math.hypot( mx, my, intents.ascend ) * ( state.scooter ? 0.15 : intents.sprint ? 1 : 0.5 ) );
+			const strokes = th ? Math.hypot( th.x, th.y, th.z ) / 2.6 : 0; // bras : effort comme un sprint à plein
+			const effortRaw = Math.min( 1, Math.max( strokes, Math.hypot( mx, my, intents.ascend ) * ( state.scooter ? 0.15 : intents.sprint ? 1 : 0.5 ) ) );
 			state.effort += ( effortRaw - state.effort ) * Math.min( 1, dt * 0.5 );
 
 			// Gilet : gonfler / purger ; assistance (mode Détente à venir) : stabilise sans intention verticale.

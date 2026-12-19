@@ -56,6 +56,8 @@ export function createSettingsPanel( overlay, settings, apply ) {
 				<h3>Confort</h3>
 				${check( 'reduceMotion', 'Mouvements réduits', 'houle atténuée, mise à l\'eau sans bascule' )}
 				${radios( 'vrTurn', 'Rotation en VR', [ [ 'snap', 'Par paliers' ], [ 'smooth', 'Continue' ] ] )}
+				${slider( 'vrVignette', 'Vignettage en VR (pendant les déplacements)', 0, 1, 0.1 )}
+				${radios( 'vrSwim', 'Nage en VR', [ [ 'both', 'Bras et sticks' ], [ 'sticks', 'Sticks seulement' ] ] )}
 			</div>
 		</div>
 		<details class="bindings-box"><summary>Commandes du clavier</summary>
@@ -79,7 +81,7 @@ export function createSettingsPanel( overlay, settings, apply ) {
 
 	const format = {
 		fov: ( v ) => `${v}°`, sensitivity: ( v ) => `× ${Number( v ).toFixed( 2 ).replace( '.', ',' )}`,
-		'volume.master': pct, 'volume.ambience': pct, 'volume.breathing': pct
+		'volume.master': pct, 'volume.ambience': pct, 'volume.breathing': pct, vrVignette: ( v ) => ( v > 0 ? pct( v ) : 'jamais' )
 	};
 
 	function refresh() {
@@ -193,7 +195,7 @@ export function createSettingsPanel( overlay, settings, apply ) {
 			Object.assign( settings, defaultSettings( { reduceMotion: matchMedia( '(prefers-reduced-motion: reduce)' ).matches } ) );
 			waiting = null;
 			refresh();
-			for ( const key of [ 'fov', 'sensitivity', 'invertY', 'volume', 'reduceMotion', 'textSize', 'vrTurn', 'bindings', 'quality' ] ) changed( key );
+			for ( const key of [ 'fov', 'sensitivity', 'invertY', 'volume', 'reduceMotion', 'textSize', 'vrTurn', 'vrVignette', 'vrSwim', 'bindings', 'quality' ] ) changed( key );
 			live.textContent = 'Réglages rétablis.';
 
 		}

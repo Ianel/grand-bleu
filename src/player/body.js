@@ -130,7 +130,13 @@ export function createBody( { camera, rig } ) {
 
 	for ( const o of [ arms, body ] ) o.traverse( ( m ) => { if ( m.isMesh ) m.frustumCulled = false; } );
 
-	let close = 0, kick = 0, t = 0;
+	let close = 0, kick = 0, t = 0, shown = true;
+	// VR : bras accrochés aux manettes (null = bras de la caméra, poses calculées).
+	const attached = [ null, null ];
+	// Gant sur la poignée de la manette : paume vers l'intérieur, dos de la main vers l'extérieur
+	// (l'ordinateur du poignet gauche se lit en tournant le poignet, comme une montre).
+	const GRIP_Q = [ new THREE.Quaternion().setFromAxisAngle( new THREE.Vector3( 0, 0, 1 ), Math.PI / 2 ),
+		new THREE.Quaternion().setFromAxisAngle( new THREE.Vector3( 0, 0, 1 ), - Math.PI / 2 ) ];
 
 	function pose( g, A, B, k, bob ) {
 
@@ -149,9 +155,26 @@ export function createBody( { camera, rig } ) {
 			mats.hand.color.setHex( on ? GLOVE : SKIN );
 
 		},
+		/** VR : accroche le bras d'un côté (0 gauche, 1 droite) à la poignée d'une manette. */
+		attachHand( side, grip ) {
+
+			const g = side ? right : left;
+			grip.add( g );
+			g.position.set( 0, 0, 0.05 );
+			g.quaternion.copy( GRIP_Q[ side ] );
+			attached[ side ] = grip;
+
+		},
+		/** Fin de la VR : les bras reviennent à la caméra. */
+		detachHands() {
+
+			for ( const g of [ left, right ] ) arms.add( g );
+			attached[ 0 ] = attached[ 1 ] = null;
+
+		},
 		setVisible( v ) {
 
-			arms.visible = v; body.visible = v; mask.visible = v;
+			arms.visible = v; body.visible = v; shown = v;
 
 		},
 		/** wantClose : gros plan de l'ordinateur ; speed (m/s) : battement des palmes. */
@@ -161,9 +184,13 @@ export function createBody( { camera, rig } ) {
 			close += ( ( wantClose ? 1 : 0 ) - close ) * Math.min( 1, dt * 6 );
 			const k = close * close * ( 3 - 2 * close );
 			const bob = Math.sin( t * 1.3 ) * 0.006;
-			pose( left, REST_L, CLOSE_L, k, bob );
-			pose( right, REST_R, REST_R, 0, - bob );
-			right.visible = ! xr; // en VR, les mains viendront des contrôleurs (phase 6)
+			if ( ! attached[ 0 ] ) pose( left, REST_L, CLOSE_L, k, bob );
+			if ( ! attached[ 1 ] ) pose( right, REST_R, REST_R, 0, - bob );
+			// En VR, un bras sans manette (pas encore connectée) reste caché.
+			left.visible = ! xr || !! attached[ 0 ];
+			right.visible = ! xr || !! attached[ 1 ];
+			// Cadre du masque : pas en VR (si près des yeux, chaque œil le voit décalé : inconfortable).
+			mask.visible = shown && ! xr;
 			// Le corps suit à moitié le tangage du regard (nage en piqué, remontée).
 			body.rotation.x = pitch * 0.55;
 			kick += dt * ( 1.2 + speed * 3.2 );

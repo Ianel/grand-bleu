@@ -29,6 +29,8 @@ export function defaultSettings( { reduceMotion = false } = {} ) {
 		reduceMotion,        // houle atténuée, mise à l'eau sans bascule
 		textSize: 1,
 		vrTurn: 'snap',      // 'snap' (paliers de 30°) ou 'smooth'
+		vrVignette: 0.5,     // resserrement du champ pendant les déplacements en VR (0 : jamais)
+		vrSwim: 'both',      // 'both' : gestes des bras et sticks ; 'sticks' : sticks seulement
 		bindings: {}         // action → [codes] ; absent = touches par défaut
 	};
 
@@ -66,6 +68,8 @@ export function sanitizeSettings( raw, defaults = defaultSettings() ) {
 		reduceMotion: typeof r.reduceMotion === 'boolean' ? r.reduceMotion : defaults.reduceMotion,
 		textSize: TEXT_SIZES.includes( r.textSize ) ? r.textSize : defaults.textSize,
 		vrTurn: r.vrTurn === 'smooth' || r.vrTurn === 'snap' ? r.vrTurn : defaults.vrTurn,
+		vrVignette: clamp( r.vrVignette, 0, 1, defaults.vrVignette ),
+		vrSwim: r.vrSwim === 'both' || r.vrSwim === 'sticks' ? r.vrSwim : defaults.vrSwim,
 		bindings
 	};
 

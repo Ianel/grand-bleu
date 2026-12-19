@@ -14,6 +14,8 @@ test( 'réglages : valeurs invalides ramenées aux valeurs par défaut ou borné
 	assert.equal( s.volume.ambience, 1 );
 	assert.equal( s.textSize, 1 );
 	assert.equal( s.vrTurn, 'snap' );
+	assert.equal( sanitizeSettings( { vrVignette: 7, vrSwim: 'nage' } ).vrVignette, 1 );
+	assert.equal( sanitizeSettings( { vrSwim: 'nage' } ).vrSwim, 'both' );
 	assert.deepEqual( s.bindings, { lamp: [ 'KeyG' ] } );
 	assert.deepEqual( sanitizeSettings( 'n\'importe quoi' ), defaultSettings() );
 

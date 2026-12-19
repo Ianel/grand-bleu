@@ -46,6 +46,21 @@ export function createLighting( { scene, camera, caustics } ) {
 			sun.colorNode = sunNode( c );
 
 		},
+		/** VR : la lampe suit la main droite (bout de la torche) ; detachLamp la rend à la caméra. */
+		attachLamp( grip ) {
+
+			grip.add( lamp, lamp.target );
+			lamp.position.set( 0, - 0.01, - 0.16 );
+			lamp.target.position.set( 0, - 0.01, - 3 );
+
+		},
+		detachLamp() {
+
+			camera.add( lamp, lamp.target );
+			lamp.position.set( 0.12, - 0.1, 0 );
+			lamp.target.position.set( 0.05, - 0.15, - 3 );
+
+		},
 		setLamp( on ) {
 
 			state.lampOn = on;
@@ -61,8 +76,9 @@ export function createLighting( { scene, camera, caustics } ) {
 		update() {
 
 			// Le soleil suit le joueur (lumière directionnelle : seule la direction compte).
+			// Absorption lampe → objet : depuis la lampe elle-même (main droite en VR).
+			lamp.getWorldPosition( lampPos.value );
 			camera.getWorldPosition( tmp );
-			lampPos.value.copy( tmp );
 			// Sous l'eau : direction réfractée ; au-dessus : direction réelle du soleil.
 			if ( tmp.y < 0 ) sun.position.copy( tmp ).addScaledVector( water.refrDir.value, - 50 );
 			else sun.position.copy( tmp ).addScaledVector( water.sunDir.value, 50 );

@@ -27,6 +27,7 @@ export function createIntents() {
 		sprint: false,
 		bcd: 0,                    // -1 purger, +1 gonfler
 		snapTurn: 0,               // -1 / +1 (VR)
+		thrust: { x: 0, y: 0, z: 0 }, // m/s², repère monde : nage par gestes des bras (VR)
 		pressed: { lamp: false, interact: false, photo: false, computer: false, logbook: false, scooter: false, map: false }
 	};
 

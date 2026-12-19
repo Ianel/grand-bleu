@@ -3,7 +3,7 @@
 // l'API XRGPUBinding. Sinon on remplace le renderer par un renderer WebGL neuf
 // (même principe que examples/jsm/webxr/WebGLXRFallback.js, mais piloté par le moteur).
 
-export function createVRButton( engine, { forceWebGL = false, onStart, onEnd, log = console.info } ) {
+export function createVRButton( engine, { forceWebGL = false, onBeforeStart, onStart, onEnd, log = console.info } ) {
 
 	const button = document.createElement( 'button' );
 	button.id = 'vr-button';
@@ -51,6 +51,8 @@ export function createVRButton( engine, { forceWebGL = false, onStart, onEnd, lo
 			}
 
 			engine.renderer.xr.setFoveation( 1 );
+			// Manettes à créer avant la session, sinon leur connexion n'est pas annoncée.
+			if ( onBeforeStart ) onBeforeStart();
 			await engine.renderer.xr.setSession( session );
 			log( 'VR : session démarrée, backend ' + engine.backendName );
 			button.textContent = 'Quitter la VR';

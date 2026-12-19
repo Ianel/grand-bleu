@@ -23,6 +23,8 @@ import { openStore } from './game/store.js';
 import { createLogbook } from './ui/logbook.js';
 import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
+import { createVRRig } from './xr/vrRig.js';
+import { createComfort } from './xr/comfort.js';
 import { createScreens, savedWorld } from './ui/screens.js';
 import { createToast } from './ui/toast.js';
 import { createPreferences } from './game/preferences.js';
@@ -105,8 +107,11 @@ async function main() {
 
 	// --- VR ---
 	const xrControllers = createXRControllers( engine, input.intents, prefs.settings );
+	const vrRig = createVRRig( { engine, body, lighting, computer, settings: prefs.settings } );
+	const comfort = createComfort( camera );
 	screens.addVRButton( createVRButton( engine, {
 		forceWebGL: params.xr === 'webgl',
+		onBeforeStart: () => vrRig.start(),
 		onStart: () => {
 
 			input.xrActive = true;
@@ -119,6 +124,7 @@ async function main() {
 		onEnd: () => {
 
 			input.xrActive = false;
+			vrRig.end();
 			controller.state.comfortScale = prefs.comfort();
 			if ( dive.state.active ) { input.enabled = false; screens.show( 'pause' ); }
 
@@ -171,6 +177,8 @@ async function main() {
 
 		const intents = input.poll();
 		if ( input.xrActive ) xrControllers.update( dt );
+		vrRig.update( dt, intents );
+		comfort.update( dt, input.xrActive, prefs.settings.vrVignette, controller.state.speed, dt > 0 ? intents.look.dx / dt : 0 );
 		const free = ( input.enabled || input.xrActive ) && ! dive.busy;
 		if ( free && intents.pressed.lamp ) {
 
@@ -311,7 +319,7 @@ async function main() {
 
 	}
 
-	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio: sound.audio, map, controller, hf, THREE, lighting, input, schools, dive, screens, W, observer, store };
+	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio: sound.audio, map, controller, hf, THREE, lighting, input, schools, dive, screens, W, observer, store, computer, body, vrRig };
 	window.__ready = true; // lu par tools/shots.mjs
 
 }
