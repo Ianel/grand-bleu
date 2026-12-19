@@ -2,7 +2,7 @@
 // tissu arraché). Le dégât est gardé (position arrondie) et réappliqué si la zone est
 // reconstruite. Les rochers et les formes de roche ne sont pas du corail : pas de dégât.
 
-const LIVING = new Set( [ 'branching', 'table', 'massive', 'sponge', 'leather', 'clam' ] );
+const LIVING = new Set( [ 'branching', 'table', 'massive', 'sponge', 'leather', 'clam', 'tube' ] );
 const BLEACH = [ 0.82, 0.8, 0.74 ];
 
 export function createCoralDamage( zones ) {

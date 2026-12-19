@@ -27,6 +27,20 @@ const SHOTS = [
 	{ name: 'poi-anemones', pos: '-200,-4,114', look: '180,-30' },
 	{ name: 'poi-tables', pos: '-60,-4,140', look: '180,-20' },
 	{ name: 'poi-herbier', pos: '120,-3,-370', look: '180,-25' },
+	// Caraïbes.
+	{ world: 'caribbean', name: 'car-d09-depart', pos: '-20,-9,136', look: '180,-22' },
+	{ world: 'caribbean', name: 'car-d12-mur-haut', pos: '0,-12,170', look: '0,-25' },
+	{ world: 'caribbean', name: 'car-d22-mur', pos: '0,-22,162', look: '0,5' },
+	{ world: 'caribbean', name: 'car-d35-mur', pos: '0,-35,160', look: '0,10' },
+	{ world: 'caribbean', name: 'car-surface-bateau', pos: '-26,0.6,140', look: '0,2' },
+	{ world: 'caribbean', name: 'car-epave', pos: '-120,-7,-168', look: '0,-15' },
+	{ world: 'caribbean', name: 'car-epave-cote', pos: '-98,-8,-190', look: '90,-12' },
+	{ world: 'caribbean', name: 'car-sillons', pos: '-350,-9,0', look: '180,-35' },
+	{ world: 'caribbean', name: 'car-gorgones', pos: '-230,-11,28', look: '180,-20' },
+	{ world: 'caribbean', name: 'car-eponges', pos: '-180,-14,124', look: '180,-15' },
+	{ world: 'caribbean', name: 'car-plaine', pos: '60,-6,-218', look: '180,-15' },
+	{ world: 'caribbean', name: 'car-herbier', pos: '-60,-3,-405', look: '180,-25' },
+	{ world: 'caribbean', name: 'car-cornes', pos: '150,-2,-445', look: '180,-25' }
 ];
 
 const which = process.argv[ 2 ] || 'all';
@@ -58,7 +72,7 @@ for ( const backend of backends ) {
 		} );
 		page.on( 'pageerror', ( e ) => errors.push( e.message ) );
 		page.on( 'response', ( r ) => { if ( r.status() >= 400 && ! r.url().endsWith( 'favicon.ico' ) ) errors.push( `HTTP ${r.status()} ${r.url()}` ); } );
-		const url = `http://127.0.0.1:${PORT}/?autostart=1&freeze=1&debug=1&quality=medium&pos=${shot.pos}&look=${shot.look}` +
+		const url = `http://127.0.0.1:${PORT}/?autostart=1&freeze=1&debug=1&quality=medium&world=${shot.world || 'great-barrier-reef'}&pos=${shot.pos}&look=${shot.look}` +
 			( backend === 'webgl' ? '&backend=webgl' : '' ) + ( shot.extra || '' );
 		try {
 

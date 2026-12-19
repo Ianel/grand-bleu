@@ -5,19 +5,28 @@
 
 import { createRng } from '../core/rng.js';
 
+// Archétypes de comportement. Un monde choisit un archétype (kind) et peut en régler les valeurs
+// (tune) sans toucher au moteur. rests : part des pauses passées à brouter ou se reposer au fond ;
+// lampShy : sensibilité à la lampe ; wall : patrouille le long du tombant.
 export const KINDS = {
-	// Tortue verte : broute, se repose au fond, remonte respirer, se laisse approcher doucement.
-	turtle: { cruise: 0.3, fast: 1.1, clear: 0.45, fear: 3, curious: 6, curiousChance: 0.35, breath: [ 150, 260 ], depth: [ 0, 30 ], turn: 0.8 },
-	// Napoléon : patrouille son territoire, vient souvent voir le plongeur de près.
+	// Tortue : broute, se repose au fond, remonte respirer, se laisse approcher doucement.
+	turtle: { cruise: 0.3, fast: 1.1, clear: 0.45, fear: 3, curious: 6, curiousChance: 0.35, breath: [ 150, 260 ], depth: [ 0, 30 ], turn: 0.8, rests: 1 },
+	// Grand poisson curieux (napoléon…) : patrouille son territoire, vient voir le plongeur de près.
 	napoleon: { cruise: 0.3, fast: 0.9, clear: 1.2, fear: 2.5, curious: 12, curiousChance: 0.8, depth: [ 5, 22 ], turn: 0.7 },
-	// Requin gris de récif : patrouille le long du tombant, garde ses distances.
-	shark: { cruise: 0.6, fast: 1.4, clear: 3, fear: 4, keepAway: 6, depth: [ 14, 34 ], turn: 0.6, wall: true }
+	// Requin de récif : patrouille le long du tombant, garde ses distances, n'aime pas la lampe.
+	shark: { cruise: 0.6, fast: 1.4, clear: 3, fear: 4, keepAway: 6, depth: [ 14, 34 ], turn: 0.6, wall: true, lampShy: 2 },
+	// Raie : plane au-dessus du sable, à bonne distance du plongeur.
+	ray: { cruise: 0.55, fast: 1.5, clear: 1.4, fear: 3.5, keepAway: 4, depth: [ 3, 28 ], turn: 0.45 },
+	// Poisson de fond (requin nourrice…) : passe l'essentiel du jour posé au fond.
+	bottom: { cruise: 0.3, fast: 0.9, clear: 0.3, fear: 1.8, depth: [ 4, 30 ], turn: 0.7, rests: 0.8, restOnly: true, restTime: [ 60, 150 ] }
 };
+KINDS.curious = KINDS.napoleon;
+KINDS.patrol = KINDS.shark;
 
 /** Crée un animal. home : { x, z, radius }. */
-export function createAnimal( kind, home, seed, heightAt ) {
+export function createAnimal( kind, home, seed, heightAt, tune = null ) {
 
-	const K = KINDS[ kind ];
+	const K = tune ? { ...KINDS[ kind ], ...tune } : KINDS[ kind ];
 	const rng = createRng( seed );
 	const a = rng() * Math.PI * 2;
 	const x = home.x + Math.cos( a ) * home.radius * 0.3, z = home.z + Math.sin( a ) * home.radius * 0.3;
@@ -62,7 +71,8 @@ function setState( a, state, env ) {
 	if ( state === 'swim' || state === 'patrol' ) { a.timer = 15 + rng() * 25; pickWaypoint( a, env ); }
 	else if ( state === 'graze' || state === 'rest' ) {
 
-		a.timer = state === 'rest' ? 25 + rng() * 30 : 20 + rng() * 25;
+		const rt = K.restTime || [ 25, 55 ];
+		a.timer = state === 'rest' ? rt[ 0 ] + rng() * ( rt[ 1 ] - rt[ 0 ] ) : 20 + rng() * 25;
 		const r = 4 * rng(), t = rng() * Math.PI * 2;
 		a.tx = a.x + Math.cos( t ) * r; a.tz = a.z + Math.sin( t ) * r;
 		a.ty = env.height( a.tx, a.tz ) + K.clear * ( state === 'rest' ? 0.6 : 1.2 );
@@ -86,7 +96,7 @@ export function stepAnimal( a, dt, env ) {
 	a.cooldown = Math.max( 0, a.cooldown - dt );
 
 	// Menace : plongeur rapide et proche, grosses bulles tout près, lampe dans les yeux (requin).
-	const fearR = K.fear + P.speed * 2.5 + P.lamp * ( a.kind === 'shark' ? 2 : 0.5 );
+	const fearR = K.fear + P.speed * 2.5 + P.lamp * ( K.lampShy ?? 0.5 );
 	const threat = ( P.speed > 0.9 && d < fearR ) || ( P.noise > 0.7 && d < 3 ) || d < 1.2;
 	if ( threat && a.state !== 'flee' && a.state !== 'breathe' ) { setState( a, 'flee', env ); a.cooldown = 40; }
 
@@ -133,7 +143,7 @@ export function stepAnimal( a, dt, env ) {
 			if ( Math.hypot( a.tx - a.x, a.tz - a.z ) < 2.5 ) pickWaypoint( a, env );
 			if ( a.timer < 0 ) {
 
-				if ( a.kind === 'turtle' ) setState( a, rng() < 0.5 ? 'graze' : 'rest', env );
+				if ( K.rests && rng() < K.rests ) setState( a, K.restOnly || rng() < 0.5 ? 'rest' : 'graze', env );
 				else setState( a, a.state, env );
 
 			}

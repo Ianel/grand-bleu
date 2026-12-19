@@ -99,7 +99,7 @@ export async function buildWorld( { engine, world, worldUrl, params, status, p0,
 	const schools = createSchools( world, hf, { fishScale: Q.fish, freeze: params.freeze, worldModuleUrl: worldUrl,
 		player: { x: p0[ 0 ], y: p0[ 1 ], z: p0[ 2 ], fx: - Math.sin( yaw ), fz: - Math.cos( yaw ), speed: 0, lamp: 0 } } );
 	scene.add( schools.group );
-	const animals = createAnimals( world, hf, { freeze: params.freeze } );
+	const animals = createAnimals( world, hf, { freeze: params.freeze, solids: features.solids } );
 	scene.add( animals.group );
 
 	return {

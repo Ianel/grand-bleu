@@ -1,6 +1,6 @@
 // Modèles procéduraux des animaux remarquables (provisoires, remplaçables par des modèles
 // via assets/manifest.json) et leur animation de nage dans le vertex shader :
-// battement des nageoires pectorales de la tortue, ondulation latérale des poissons.
+// battement des nageoires pectorales de la tortue, ailes de la raie, ondulation des poissons.
 // Repère local : museau vers +z, dos vers +y, longueur ≈ 1 (mise à l'échelle par l'animal).
 
 import * as THREE from 'three/webgpu';
@@ -78,6 +78,77 @@ export function turtleGeometry() {
 
 }
 
+/**
+ * Raie (aigle de mer…) : disque en losange aux ailes pointues, tête marquée, longue queue fine.
+ * Envergure ≈ 1,6, museau vers +z. colors : { back, belly, spots } ; spots : points clairs du dos.
+ */
+export function rayGeometry( colors = {} ) {
+
+	const back = colors.back || [ 0.12, 0.13, 0.15 ], belly = colors.belly || [ 0.85, 0.85, 0.82 ], spot = colors.spots || null;
+	const N = 18, M = 22;
+	const pos = [], col = [], idx = [];
+	// Sections le long de z (de la base de la queue au museau) : demi-envergure et épaisseur.
+	for ( let j = 0; j <= M; j ++ ) {
+
+		const z = - 0.38 + 0.8 * j / M;
+		const u = ( z + 0.38 ) / 0.8; // 0 à l'arrière, 1 au museau
+		// Ailes : plus larges un peu en avant du milieu, bord d'attaque arrondi, arrière en pointe.
+		const hw = 0.8 * Math.pow( Math.sin( Math.PI * Math.min( 1, u * 1.08 ) ), 1.6 ) * ( u < 0.62 ? 1 : 1 - ( u - 0.62 ) * 1.6 ) + 0.06;
+		const ht = 0.07 * Math.sin( Math.PI * u ) + 0.012;
+		for ( let i = 0; i < N; i ++ ) {
+
+			const a = i / N * Math.PI * 2;
+			const cx = Math.cos( a ), sy = Math.sin( a );
+			const x = cx * hw;
+			// Bord fin, corps épais au centre.
+			const y = sy * ht * Math.pow( 1 - Math.min( 1, Math.abs( cx ) ), 0.6 ) + 0.01;
+			pos.push( x, y, z );
+			let c = sy >= 0 ? back : belly;
+			if ( sy >= 0 && spot ) {
+
+				const sx = x * 14, sz = z * 14;
+				const d = Math.hypot( sx - Math.round( sx + Math.round( sz ) * 0.5 ) + Math.round( sz ) * 0.5, sz - Math.round( sz ) );
+				if ( d < 0.28 && Math.abs( x ) < hw * 0.92 ) c = spot;
+
+			}
+
+			col.push( ...c );
+
+		}
+
+	}
+
+	for ( let j = 0; j < M; j ++ ) for ( let i = 0; i < N; i ++ ) {
+
+		const a = j * N + i, b = j * N + ( i + 1 ) % N, c = a + N, d = b + N;
+		idx.push( a, c, b, b, c, d );
+
+	}
+
+	const disc = new THREE.BufferGeometry();
+	disc.setAttribute( 'position', new THREE.Float32BufferAttribute( pos, 3 ) );
+	disc.setAttribute( 'color', new THREE.Float32BufferAttribute( col, 3 ) );
+	disc.setAttribute( 'uv', new THREE.Float32BufferAttribute( new Float32Array( pos.length / 3 * 2 ), 2 ) );
+	disc.setIndex( idx );
+	disc.computeVertexNormals();
+	const parts = [ paint( disc, ( x, y ) => y >= 0.01 ? back : belly ) ];
+	// La couleur peinte efface les points : on remet les couleurs calculées.
+	parts[ 0 ].attributes.color.array.set( disc.toNonIndexed().attributes.color.array );
+	// Tête arrondie qui dépasse du disque, et queue longue et fine.
+	const head = new THREE.SphereGeometry( 0.06, 10, 6 );
+	head.scale( 1.1, 0.75, 1.4 );
+	head.translate( 0, 0.02, 0.44 );
+	parts.push( paint( head, () => back ) );
+	const tail = new THREE.CylinderGeometry( 0.004, 0.016, 1.3, 5 );
+	tail.rotateX( Math.PI / 2 );
+	tail.translate( 0, 0.015, - 1.02 );
+	parts.push( paint( tail, () => back ) );
+	const g = mergeGeometries( parts );
+	g.computeBoundingSphere();
+	return g;
+
+}
+
 /** Poisson générique (napoléon, requin…) avec l'attribut flap neutre. */
 export function animalFishGeometry( colors, shape ) {
 
@@ -96,7 +167,7 @@ export function animalMaterial( kind ) {
 
 	const phase = uniform( 0 ), amp = uniform( 1 );
 	const m = new THREE.MeshStandardNodeMaterial( { roughness: kind === 'turtle' ? 0.7 : 0.5, metalness: 0, vertexColors: true, side: THREE.DoubleSide } );
-	m.name = 'Animal.' + kind;
+	m.name = 'Animal.' + kind; // kind : modèle (turtle, ray, fish)
 	const flap = attribute( 'flap', 'vec2' );
 	const p = positionLocal;
 	if ( kind === 'turtle' ) {
@@ -106,6 +177,14 @@ export function animalMaterial( kind ) {
 		const front = smoothstep( 0.5, 0.9, flap.y );
 		const a = sin( phase.add( front.oneMinus().mul( 1.6 ) ) ).mul( flap.y.mul( 0.7 ) ).mul( amp );
 		m.positionNode = p.add( vec3( lever.mul( cos( a ).sub( 1 ) ).mul( flap.x ), lever.mul( sin( a ) ), lever.mul( sin( phase ).mul( 0.25 ).mul( front ) ).mul( amp ) ) );
+
+	} else if ( kind === 'ray' ) {
+
+		// Ailes : vague de l'épaule vers la pointe, en léger retard (vol lent) ; queue qui suit.
+		const lever = max( abs( p.x ).sub( 0.1 ), 0 );
+		const wave = sin( phase.sub( lever.mul( 2.2 ) ) ).mul( lever ).mul( 0.42 ).mul( amp );
+		const tail = smoothstep( - 0.4, - 2, p.z ).mul( sin( phase.mul( 0.5 ).add( p.z.mul( 3 ) ) ) ).mul( 0.05 );
+		m.positionNode = p.add( vec3( tail, wave, 0 ) );
 
 	} else {
 

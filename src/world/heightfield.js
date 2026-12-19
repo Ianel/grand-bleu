@@ -45,6 +45,9 @@ export function createHeightfield( terrainConfig, seed ) {
 
 	const { profile, wall, pinnacles, detail } = terrainConfig;
 	const sandBands = terrainConfig.sandBands || [ [ - 1e9, - 75 ] ];
+	// Sillons de sable perpendiculaires au bord (« éperons et sillons ») : entre les distances
+	// signées from et to, tous les spacing m, largeur relative width, creusés de depth m.
+	const grooves = terrainConfig.grooves || null;
 	const nWall = createSimplex2( seed + 11 );
 	const nDetail = createSimplex2( seed + 23 );
 	const nSand = createSimplex2( seed + 37 );
@@ -55,6 +58,18 @@ export function createHeightfield( terrainConfig, seed ) {
 		// Éperons et sillons : le bord du récif avance et recule tous les 10 à 20 m.
 		const spurs = ( wall.spurs || 0 ) * fbm2( nWall, x * ( wall.spurScale || 0.1 ), 7.5, 2 );
 		return z - line - spurs;
+
+	}
+
+	// 0 hors sillon, 1 au fond d'un sillon.
+	function groove( x, z, t ) {
+
+		if ( ! grooves || t < grooves.from - 15 || t > grooves.to + 15 ) return 0;
+		const fade = Math.min( smooth( Math.min( Math.max( ( t - grooves.from ) / 15, 0 ), 1 ) ), smooth( Math.min( Math.max( ( grooves.to - t ) / 15, 0 ), 1 ) ) );
+		// Sillons légèrement sinueux : la phase dérive avec la distance au bord.
+		const u = x / grooves.spacing + 0.6 * fbm2( nSand, x * 0.01 + 40, t * 0.012, 2 );
+		const f = Math.abs( u - Math.round( u ) ) * 2; // 0 au centre du sillon, 1 sur l'éperon
+		return fade * smooth( Math.min( Math.max( ( grooves.width - f ) / ( grooves.width * 0.5 ), 0 ), 1 ) );
 
 	}
 
@@ -75,7 +90,7 @@ export function createHeightfield( terrainConfig, seed ) {
 
 		const talus = smooth( Math.min( Math.max( ( t - 8 ) / 10, 0 ), 1 ) );
 		const pockets = smooth( Math.min( Math.max( ( patches - 0.15 ) * 3, 0 ), 1 ) );
-		return Math.min( 1, Math.max( lagoon, talus, pockets ) );
+		return Math.min( 1, Math.max( lagoon, talus, pockets, groove( x, z, t ) ) );
 
 	}
 
@@ -87,6 +102,7 @@ export function createHeightfield( terrainConfig, seed ) {
 
 		const t = wallDistance( x, z );
 		let y = sampleProfile( profile, t );
+		if ( grooves ) y -= grooves.depth * groove( x, z, t );
 
 		for ( let i = 0; i < peaks.length; i ++ ) {
 
@@ -120,6 +136,6 @@ export function createHeightfield( terrainConfig, seed ) {
 
 	}
 
-	return { height, normal, wallDistance, sandiness };
+	return { height, normal, wallDistance, sandiness, colors: terrainConfig.colors || null };
 
 }

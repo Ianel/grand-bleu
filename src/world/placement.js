@@ -54,7 +54,9 @@ export function placeZone( hf, cfg, seed, ix, iz, x0, z0, size ) {
 	cfg.types.forEach( ( spec, ti ) => {
 
 		const T = TYPES[ spec.type ];
-		const palette = PALETTES[ spec.palette ];
+		// Palette nommée (floraTypes.js) ou donnée par le monde ([[r, v, b], …]).
+		const palette = Array.isArray( spec.palette ) ? spec.palette : PALETTES[ spec.palette ];
+		const typeScale = spec.scale ?? 1;
 		const rng = createRng( zoneSeed( seed, ti, ix, iz ) );
 		const zone = createSimplex2( seed + 100 + ti );
 		const mats = [], cols = [], anc = [];
@@ -62,7 +64,7 @@ export function placeZone( hf, cfg, seed, ix, iz, x0, z0, size ) {
 		function emit( x, y, z, onWall, scaleMul = 1 ) {
 
 			if ( x < x0 || x >= x0 + size || z < z0 || z >= z0 + size ) return;
-			const s = ( T.scale[ 0 ] + ( T.scale[ 1 ] - T.scale[ 0 ] ) * rng() * rng() ) * scaleMul;
+			const s = ( T.scale[ 0 ] + ( T.scale[ 1 ] - T.scale[ 0 ] ) * rng() * rng() ) * scaleMul * typeScale;
 			// Sur la paroi, les colonies poussent vers le large ; ailleurs, plutôt vers la lumière.
 			const k = onWall ? 0.35 : 1 - T.up;
 			let ux = nrm[ 0 ] * ( 1 - k ), uy = nrm[ 1 ] * ( 1 - k ) + k, uz = nrm[ 2 ] * ( 1 - k );

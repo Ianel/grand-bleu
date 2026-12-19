@@ -121,6 +121,24 @@ for ( const backend of backends ) {
 	await page.waitForFunction( () => window.__ready === true, null, { timeout: 120000 } );
 	check( 'carnet : toujours là après rechargement', await divesInLogbook() === 2 );
 
+	// 6. Changer de monde : Caraïbes. La page se recharge sur ce monde et rouvre l'équipement.
+	await page.getByRole( 'button', { name: 'Fermer' } ).click();
+	await page.getByRole( 'button', { name: 'Nouvelle plongée' } ).click();
+	await page.getByRole( 'button', { name: /Caraïbes/ } ).click();
+	await page.waitForURL( /world=caribbean/ );
+	await page.waitForFunction( () => window.__ready === true, null, { timeout: 120000 } );
+	const title = await g( () => document.querySelector( '.gear-title' ).textContent );
+	check( 'Caraïbes : équipement rouvert après rechargement', await screen() === 'gear' && /Caraïbes/.test( title ), title );
+	await page.getByRole( 'button', { name: 'Se mettre à l\'eau' } ).click();
+	await page.waitForTimeout( 4000 );
+	const car = await g( () => ( { id: window.__game.W.world.id, y: window.__game.engine.playerRig.position.y } ) );
+	check( 'Caraïbes : mise à l\'eau depuis le bateau', car.id === 'caribbean' && car.y < 0, `${car.id}, y = ${car.y.toFixed( 2 )} m` );
+	await shot( '10-caraibes' );
+	// Sans « world= » dans l'adresse : le dernier monde choisi est rechargé.
+	await page.goto( `http://127.0.0.1:${PORT}/?debug=1&quality=low` + ( backend === 'webgl' ? '&backend=webgl' : '' ) );
+	await page.waitForFunction( () => window.__ready === true, null, { timeout: 120000 } );
+	check( 'Caraïbes : dernier monde choisi gardé', await g( () => window.__game.W.world.id ) === 'caribbean' );
+
 	check( 'aucune erreur de console', errors.length === 0, errors.slice( 0, 3 ).join( ' | ' ) );
 	await page.close();
 

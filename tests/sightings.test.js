@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickTarget, createSightings, updateSightings, markSeen, GAZE_COS, PHOTO_COS, HOLD, sightRange } from '../src/dive/sightings.js';
-import world from '../src/worlds/great-barrier-reef.js';
+import gbr from '../src/worlds/great-barrier-reef.js';
+import caribbean from '../src/worlds/caribbean.js';
 
 const pts = new Float32Array( [
 	0, 0, - 5, 8,     // droit devant, 5 m
@@ -57,7 +58,7 @@ test( 'sightRange : petits poissons de près, grands de plus loin', () => {
 
 } );
 
-test( 'monde : chaque espèce présente a une fiche complète', () => {
+for ( const world of [ gbr, caribbean ] ) test( `${world.name} : chaque espèce présente a une fiche complète`, () => {
 
 	const ids = new Set( [
 		...world.residents.map( ( r ) => r.species ),

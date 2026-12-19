@@ -13,7 +13,7 @@ export function readParams( search = location.search ) {
 	const q = new URLSearchParams( search );
 	return {
 		debug: q.get( 'debug' ) === '1',
-		world: q.get( 'world' ) || 'great-barrier-reef',
+		world: q.get( 'world' ) || null,              // sinon : dernier monde choisi (écrans)
 		pos: numbers( q.get( 'pos' ), 3 ),
 		look: numbers( q.get( 'look' ), 2 ),            // lacet, tangage en degrés
 		quality: [ 'low', 'medium', 'high' ].includes( q.get( 'quality' ) ) ? q.get( 'quality' ) : null,

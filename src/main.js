@@ -23,12 +23,25 @@ import { openStore } from './game/store.js';
 import { createLogbook } from './ui/logbook.js';
 import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
-import { createScreens } from './ui/screens.js';
+import { createScreens, savedWorld } from './ui/screens.js';
 import { createToast } from './ui/toast.js';
 import { CATALOG } from './worlds/catalog.js';
 
 const params = readParams();
-const screens = createScreens( { worlds: CATALOG } );
+const available = CATALOG.filter( ( w ) => w.available ).map( ( w ) => w.id );
+// Monde : celui de l'URL, sinon le dernier choisi, sinon le premier disponible.
+const worldId = [ params.world, savedWorld(), available[ 0 ] ].find( ( id ) => available.includes( id ) );
+if ( params.world && worldId !== params.world ) console.warn( `Monde inconnu « ${params.world} », chargement de ${worldId}.` );
+const screens = createScreens( { worlds: CATALOG, loaded: worldId } );
+// Changer de monde : recharger la page sur ce monde (possible même pendant le chargement).
+screens.on( 'switchWorld', ( id ) => {
+
+	const q = new URLSearchParams( location.search );
+	q.set( 'world', id );
+	q.delete( 'pos' ); q.delete( 'look' ); // positions propres à l'ancien monde
+	location.search = q.toString();
+
+} );
 const toast = createToast();
 const fadeEl = document.createElement( 'div' );
 fadeEl.id = 'fade';
@@ -40,9 +53,6 @@ addEventListener( 'unhandledrejection', ( e ) => screens.status( 'Erreur : ' + (
 
 async function main() {
 
-	const available = CATALOG.filter( ( w ) => w.available ).map( ( w ) => w.id );
-	const worldId = available.includes( params.world ) ? params.world : available[ 0 ];
-	if ( worldId !== params.world ) console.warn( `Monde inconnu « ${params.world} », chargement de ${worldId}.` );
 	const worldUrl = new URL( `./worlds/${worldId}.js`, import.meta.url ).href;
 	const world = ( await import( worldUrl ) ).default;
 

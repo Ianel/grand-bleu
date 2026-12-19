@@ -47,7 +47,7 @@ src/world/            noise, heightfield, terrainMesh, placement, floraTypes (JS
                       (manifeste de modèles), boat, coralDamage (corail abîmé au contact)
 src/fauna/            boidsCore, animalBrain (JS pur), boids.worker.js, fishGeometry, schools,
                       residents (poissons d'abri, animés en shader), animals, animalModels
-src/worlds/           great-barrier-reef.js (config, fiches d'espèces), catalog.js (mondes du menu)
+src/worlds/           great-barrier-reef.js, caribbean.js (config, fiches d'espèces), catalog.js (menu)
 src/audio/            audioEngine, ambience (houle), breathing, spatial (sons localisés HRTF)
 src/xr/               session (bouton VR + repli WebGL), controllers
 tests/                tests `node --test` (logique pure)
@@ -109,3 +109,9 @@ URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=
   sinon l'image WebGPU est déjà présentée et la copie est noire.
 - Résidents : `zone.residents` (maillages par zone, attribut `home`) ; bancs : `school.<espèce>` ;
   animaux : `animals.list` (avec `species`). L'observation lit ces trois sources.
+- Ajouter un monde : `src/worlds/<id>.js` + `available: true` dans `catalog.js`. Tout ce qui varie
+  passe par la config : palettes en ligne, `scale` par type de flore, `terrain.grooves` (sillons),
+  `terrain.colors`, `mapLabels`, animaux = archétype (`kind`) + réglages (`tune`) + modèle
+  (`model`: turtle, ray, fish) + `flap`. `tests/worlds.test.js` vérifie le contrat d'un monde.
+- Monde chargé : `?world=`, sinon le dernier choisi (préférences), sinon le premier. Changer de
+  monde dans les écrans recharge la page (`switchWorld`) et rouvre l'équipement.

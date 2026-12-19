@@ -74,6 +74,8 @@ export function buildZoneTerrain( hf, seed, x0, z0, size, n ) {
 	const pos = new Float32Array( count * 3 ), nor = new Float32Array( count * 3 ), col = new Float32Array( count * 3 );
 	if ( ! patchNoise.has( seed ) ) patchNoise.set( seed, createSimplex2( seed + 51 ) );
 	const nPatch = patchNoise.get( seed );
+	const C = hf.colors || {};
+	const SANDc = C.sand || SAND, REEFc = C.reef || REEF, ALGAEc = C.algae || ALGAE, WALLc = C.wall || WALL;
 
 	for ( let j = 0; j < v; j ++ ) for ( let i = 0; i < v; i ++ ) {
 
@@ -93,10 +95,10 @@ export function buildZoneTerrain( hf, seed, x0, z0, size, n ) {
 		for ( let k = 0; k < 3; k ++ ) {
 
 			// Récif : roche à algues gazonnantes, plaques d'algues calcaires roses ; paroi plus sombre.
-			let reef = REEF[ k ] + ( ALGAE[ k ] - REEF[ k ] ) * Math.max( 0, patch );
+			let reef = REEFc[ k ] + ( ALGAEc[ k ] - REEFc[ k ] ) * Math.max( 0, patch );
 			reef += ( CORALLINE[ k ] - reef ) * Math.max( 0, - patch - 0.2 ) * 1.5;
-			reef += ( WALL[ k ] - reef ) * Math.min( 1, steep * 1.6 );
-			col[ o + k ] = reef + ( SAND[ k ] - reef ) * sand * ( 1 - Math.min( 1, steep * 2 ) );
+			reef += ( WALLc[ k ] - reef ) * Math.min( 1, steep * 1.6 );
+			col[ o + k ] = reef + ( SANDc[ k ] - reef ) * sand * ( 1 - Math.min( 1, steep * 2 ) );
 
 		}
 

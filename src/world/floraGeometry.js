@@ -201,6 +201,32 @@ export function seagrass( seed, low = false ) {
 
 }
 
+/** Éponges-tubes : touffe de 3 à 6 tubes creux, légèrement évasés. Affichée double face. */
+export function tubeSponge( seed, low = false ) {
+
+	const rng = createRng( seed );
+	const parts = [];
+	const n = low ? 3 : 3 + Math.floor( rng() * 4 );
+	for ( let i = 0; i < n; i ++ ) {
+
+		const a = rng() * Math.PI * 2, r = i === 0 ? 0 : 0.06 + rng() * 0.08;
+		const base = new THREE.Vector3( Math.cos( a ) * r, 0, Math.sin( a ) * r );
+		const h = 0.45 + rng() * 0.55;
+		const top = base.clone().add( new THREE.Vector3( Math.cos( a ) * 0.12 * rng(), h, Math.sin( a ) * 0.12 * rng() ) );
+		const r0 = 0.045 + rng() * 0.025;
+		const g = new THREE.CylinderGeometry( r0 * 1.35, r0, h, low ? 6 : 10, low ? 1 : 3, true );
+		g.translate( 0, h / 2, 0 );
+		g.applyQuaternion( new THREE.Quaternion().setFromUnitVectors( UP, top.clone().sub( base ).normalize() ) );
+		g.translate( base.x, base.y, base.z );
+		parts.push( g );
+
+	}
+
+	// Plus sombre au fond des tubes (vers la base) qu'à leur lèvre.
+	return finish( parts, ( x, y ) => 0.55 + Math.min( 1, y ) * 0.45 );
+
+}
+
 export const FLORA_BUILDERS = {
-	leather: leatherCoral, softTree: treeSoftCoral, anemone, clam: giantClam, seagrass
+	leather: leatherCoral, softTree: treeSoftCoral, anemone, clam: giantClam, seagrass, tube: tubeSponge
 };

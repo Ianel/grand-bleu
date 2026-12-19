@@ -240,6 +240,64 @@ qu'en qualité Basse.
 - La bascule arrière est une animation de caméra simple (pas de corps qui bascule).
 - Les noms français de certains poissons varient selon les sources ; le nom latin fait foi.
 
+## Phase 4 — mondes : Caraïbes terminées, en attente de validation (Hawaï et Nosy Be ensuite)
+
+### Ce qui a été fait (Caraïbes)
+
+- **Monde** `src/worlds/caribbean.js` : du sud au nord, platier peu profond (cornes d'élan,
+  herbier à Thalassia), plaine de sable blanc avec l'**épave**, plateau à 12-17 m strié de
+  **sillons de sable** entre des éperons de corail, puis un **mur vertical** de 18 m à plus de
+  55 m et le grand bleu. Eau très claire (visibilité 35 m), 28 °C. 28 lieux nommés.
+- **Flore** : coraux cerveaux et étoilés, gorgones éventails pourpres, gorgones en rameaux,
+  éponges-barils géantes, éponges-tubes, rares anémones géantes. Pas de bénitiers, coraux cuirs ni
+  anémones à poissons-clowns (absents des Caraïbes).
+- **Faune** (vérifiée pour la région ; le tableau de la spec était juste) : raie léopard, requin
+  nourrice (posé au fond le jour, sur l'épave et sous le surplomb), grand barracuda curieux,
+  tortue imbriquée ; poissons-anges royal et français, rascasse volante (invasive, signalée
+  comme telle), girelle à tête bleue, sergent-major, chromis bleu, chirurgiens bleus, vivaneaux
+  queue jaune (qui accompagnent le plongeur), carangues grands yeux, perroquets feu.
+  14 fiches ; statut UICN seulement pour la tortue imbriquée (en danger critique).
+- **Moteur, sans rien de propre à un monde** :
+  - sillons de sable (`terrain.grooves`), couleurs du relief (`terrain.colors`), palettes de flore
+    données par le monde, échelle par type, repères de la carte (`mapLabels`) ;
+  - nouvelle forme **épave** (coque, château, cheminée, mât cassé, éponges et gorgones dessus,
+    collision) ; nouveau type de flore **éponge-tube** ;
+  - animaux : archétypes réglables par le monde (`kind` + `tune`), nouveaux archétypes **raie**
+    (plane au-dessus du sable) et **fond** (repos posé au fond), modèle de **raie** avec battement
+    d'ailes dans le shader ; les animaux passent par-dessus les épaves.
+- **Choix du monde** : l'écran « Où plonger ? » recharge la page sur le monde choisi et rouvre
+  l'équipement ; le dernier monde choisi est rechargé au lancement suivant.
+
+### Critères
+
+- « Chaque monde se reconnaît sur une seule capture » : à juger par l'utilisateur sur
+  `docs/captures-caraibes.jpg` (épave sur sable blanc, mur, sillons, gorgones).
+- « Aucune modification du moteur propre à un monde » : tenu. Les ajouts sont des options de
+  configuration ; la Grande Barrière n'utilise que les valeurs par défaut (ses vitesses de nage
+  sont maintenant écrites dans sa config). `tests/worlds.test.js` vérifie le contrat des deux mondes.
+- Tests unitaires : 49/49. Boucle complète (`tools/loop.mjs all`) : réussie sur les deux backends,
+  y compris le passage aux Caraïbes par les écrans et la mise à l'eau depuis le bateau.
+- Parcours de 10 min à 3 m/s dans les Caraïbes (WebGPU, `explore.mjs … caribbean`) : 1,76 km,
+  12 lieux, aucun blocage, aucune erreur ; géométries 155-184 et tas JS 53-84 Mo, sans dérive ;
+  saccades (> 50 ms) les 4 premières minutes (chargement des zones, machine partagée), aucune ensuite.
+- Captures : 13 vues des Caraïbes sur les deux backends, aucune erreur de console ; captures de
+  la Grande Barrière refaites, sans erreur.
+
+### Mesures (indicatives)
+
+Pendant ces mesures, un Chrome ouvert à l'écran (pas lancé par moi) utilisait la carte graphique :
+les chiffres absolus ne valent rien (la vue de départ de la Grande Barrière a mesuré 36-43 ms contre
+19-27 ms plus tôt). Mesuré côte à côte dans le même passage, qualité basse, 1080p : la vue la plus
+chargée des Caraïbes (forêt de gorgones, 136 appels de dessin) coûte environ 10 % de plus que le
+départ de la Grande Barrière (78 appels), après allègement de cette forêt.
+
+### Limites connues (honnêtes)
+
+- Le modèle de tortue est celui de la tortue verte (couleurs comprises) : la tortue imbriquée n'a
+  pas encore son bec ni sa carapace ambrée.
+- Les points blancs de la raie ne se voient que de près.
+- Non testé : à l'écran, Quest 3.
+
 ## Journal
 
 - Socle : git, CLAUDE.md, docs, Three.js r187 copié dans `vendor/three/`.
@@ -252,9 +310,9 @@ qu'en qualité Basse.
 - 2026-12-19 : phase 3 (déroulé complet, modes, combinaison, corps, ordinateur, scooter, corail,
   espèces, photo, carnet IndexedDB) terminée.
 - 2026-12-19 : bateau ajouté sur la carte (position, cap, distance) ; phase 3 validée.
+- 2026-12-19 : phase 4, Caraïbes terminées, en attente de validation.
 
 ## Prochaine étape
 
-Phase 4 (à lancer sur demande) : Caraïbes, Hawaï, Nosy Be — un monde à la fois, arrêt après
-chacun ; Hawaï inclut la plongée de nuit. Critères : chaque monde se reconnaît sur une seule
-capture ; aucune modification du moteur propre à un monde.
+Validation des Caraïbes par l'utilisateur, puis Hawaï (lave, tunnels, plongée de nuit avec les
+mantas), puis Nosy Be — un monde à la fois, arrêt après chacun.

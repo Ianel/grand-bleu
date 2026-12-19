@@ -229,14 +229,14 @@ export default {
 		{ kind: 'turtle', species: 'chelonia-mydas', poi: 'benitiers', count: 1, radius: 40, length: 0.85 },
 		{ kind: 'turtle', species: 'chelonia-mydas', poi: 'mouillage', count: 1, radius: 35, length: 0.95 },
 		// Napoléon (Cheilinus undulatus) : vert-bleu, bosse frontale, curieux.
-		{ kind: 'napoleon', species: 'cheilinus-undulatus', poi: 'napoleon', count: 1, radius: 30, length: 1.5,
+		{ kind: 'napoleon', species: 'cheilinus-undulatus', poi: 'napoleon', count: 1, radius: 30, length: 1.5, flap: 2.2,
 			shape: { height: 0.4, width: 0.2, rings: 10, radial: 8, tail: 0.9, dorsal: 1.3 },
 			colors: { back: [ 0.12, 0.3, 0.32 ], body: [ 0.2, 0.42, 0.4 ], belly: [ 0.4, 0.5, 0.42 ], fins: [ 0.15, 0.32, 0.3 ] } },
 		// Requins gris de récif (Carcharhinus amblyrhynchos) : patrouillent le long du tombant.
-		{ kind: 'shark', species: 'carcharhinus-amblyrhynchos', poi: 'surplomb-requins', count: 3, radius: 90, length: 1.6,
+		{ kind: 'shark', species: 'carcharhinus-amblyrhynchos', poi: 'surplomb-requins', count: 3, radius: 90, length: 1.6, flap: 2.6,
 			shape: { height: 0.17, width: 0.15, tail: 1.6, dorsal: 2.2 },
 			colors: { back: [ 0.36, 0.39, 0.42 ], body: [ 0.5, 0.53, 0.56 ], belly: [ 0.9, 0.9, 0.88 ] } },
-		{ kind: 'shark', species: 'carcharhinus-amblyrhynchos', poi: 'pinacle-large', count: 1, radius: 60, length: 1.7,
+		{ kind: 'shark', species: 'carcharhinus-amblyrhynchos', poi: 'pinacle-large', count: 1, radius: 60, length: 1.7, flap: 2.6,
 			shape: { height: 0.17, width: 0.15, tail: 1.6, dorsal: 2.2 },
 			colors: { back: [ 0.36, 0.39, 0.42 ], body: [ 0.5, 0.53, 0.56 ], belly: [ 0.9, 0.9, 0.88 ] } }
 	],

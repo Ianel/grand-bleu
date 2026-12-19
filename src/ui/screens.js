@@ -6,6 +6,14 @@ import { formatDuration, averageDepth } from '../dive/record.js';
 
 const PREFS = 'grandbleu.prefs';
 const WARNED = 'grandbleu.warning';
+const NEXT = 'grandbleu.next'; // écran à rouvrir après un changement de monde (rechargement)
+
+/** Dernier monde choisi (préférences), ou null. */
+export function savedWorld() {
+
+	return safeRead( PREFS ).world || null;
+
+}
 
 const KEYS = `
 	<dt>Z Q S D / flèches</dt><dd>nager (W A S D en QWERTY)</dd>
@@ -29,7 +37,7 @@ function choice( name, label, options ) {
 
 }
 
-export function createScreens( { worlds } ) {
+export function createScreens( { worlds, loaded } ) {
 
 	const overlay = document.getElementById( 'overlay' );
 	overlay.innerHTML = `
@@ -87,7 +95,7 @@ export function createScreens( { worlds } ) {
 		</div>
 	</section>`;
 
-	const prefs = Object.assign( { wetsuit: '1', mode: 'relax', time: 'day', world: worlds[ 0 ].id }, safeRead( PREFS ) );
+	const prefs = Object.assign( { wetsuit: '1', mode: 'relax', time: 'day' }, safeRead( PREFS ), { world: loaded } );
 	const handlers = {};
 	let ready = false, current = 'home';
 
@@ -126,7 +134,16 @@ export function createScreens( { worlds } ) {
 		if ( card ) {
 
 			prefs.world = card.dataset.world;
-			overlay.querySelector( '.gear-title' ).textContent = `Équipement — ${worlds.find( ( w ) => w.id === prefs.world ).name}`;
+			if ( prefs.world !== loaded ) {
+
+				// Un autre monde : on recharge la page sur ce monde, puis on rouvre l'équipement.
+				localStorage.setItem( PREFS, JSON.stringify( prefs ) );
+				sessionStorage.setItem( NEXT, 'gear' );
+				if ( handlers.switchWorld ) handlers.switchWorld( prefs.world );
+				return;
+
+			}
+
 			show( 'gear' );
 			return;
 
@@ -163,7 +180,8 @@ export function createScreens( { worlds } ) {
 
 	}
 
-	show( 'home' );
+	overlay.querySelector( '.gear-title' ).textContent = `Équipement — ${worlds.find( ( w ) => w.id === loaded ).name}`;
+	if ( sessionStorage.getItem( NEXT ) === 'gear' ) { sessionStorage.removeItem( NEXT ); show( 'gear' ); } else show( 'home' );
 
 	return {
 		show,

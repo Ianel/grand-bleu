@@ -58,6 +58,8 @@ export function createMap( world, hf ) {
 	const PX = 560;
 	canvas.width = canvas.height = PX;
 	const pois = world.pois || [];
+	// Repères écrits en haut (z négatif) et en bas (z positif) de la carte.
+	const labels = { top: 'LAGON', bottom: 'LE LARGE', ...world.mapLabels };
 	const boat = world.boat || null;
 	// Le bateau pointe sa proue (axe local +z, voir src/world/boat.js) selon son cap.
 	const boatAngle = boat ? Math.atan2( Math.cos( boat.heading * Math.PI / 180 ), Math.sin( boat.heading * Math.PI / 180 ) ) : 0;
@@ -84,8 +86,8 @@ export function createMap( world, hf ) {
 		// Repères fixes.
 		ctx.fillStyle = 'rgba(255,255,255,0.75)';
 		ctx.textAlign = 'right';
-		ctx.fillText( 'LAGON', PX - 10, 14 );
-		ctx.fillText( 'LE LARGE', PX - 10, PX - 12 );
+		ctx.fillText( labels.top, PX - 10, 14 );
+		ctx.fillText( labels.bottom, PX - 10, PX - 12 );
 		// Lieux : points, puis noms du plus proche au plus lointain ; un nom qui chevaucherait
 		// un nom déjà posé (à droite, à gauche, au-dessus, en dessous) est omis (le point reste).
 		let near = null, nearD = Infinity;

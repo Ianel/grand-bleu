@@ -12,7 +12,10 @@ const PORT = 8094;
 const VIEWS = [
 	{ name: 'départ', pos: '-8,-5,232', look: '180,-10' },
 	{ name: 'tombant 20 m', pos: '14.5,-19.3,259.6', look: '0,-10' },
-	{ name: 'banc 8 m', pos: '7,-8,241', look: '180,0' }
+	{ name: 'banc 8 m', pos: '7,-8,241', look: '180,0' },
+	{ world: 'caribbean', name: 'car. départ', pos: '-20,-9,136', look: '180,-22' },
+	{ world: 'caribbean', name: 'car. gorgones', pos: '-230,-11,28', look: '180,-20' },
+	{ world: 'caribbean', name: 'car. épave', pos: '-120,-7,-168', look: '0,-15' }
 ];
 
 const server = await serve( PORT );
@@ -27,7 +30,7 @@ for ( const backend of [ 'webgpu', 'webgl' ] ) for ( const quality of [ 'low', '
 	for ( const v of VIEWS ) {
 
 		const page = await browser.newPage( { viewport: { width: W, height: H }, deviceScaleFactor: 1 } );
-		await page.goto( `http://127.0.0.1:${PORT}/?autostart=1&freeze=1&debug=1&quality=${quality}&pos=${v.pos}&look=${v.look}` + ( backend === 'webgl' ? '&backend=webgl' : '' ) );
+		await page.goto( `http://127.0.0.1:${PORT}/?autostart=1&freeze=1&debug=1&quality=${quality}&world=${v.world || 'great-barrier-reef'}&pos=${v.pos}&look=${v.look}` + ( backend === 'webgl' ? '&backend=webgl' : '' ) );
 		await page.waitForFunction( () => window.__ready === true, null, { timeout: 90000 } );
 		await page.waitForTimeout( 3000 );
 		const samples = [];

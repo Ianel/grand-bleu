@@ -42,7 +42,7 @@ test( 'tortue : fuit un plongeur rapide, reste près d\'un plongeur lent', () =>
 
 test( 'animaux : jamais sous le fond ni hors de l\'eau, valeurs finies', () => {
 
-	for ( const kind of [ 'turtle', 'napoleon', 'shark' ] ) {
+	for ( const kind of [ 'turtle', 'napoleon', 'shark', 'ray', 'bottom' ] ) {
 
 		const a = createAnimal( kind, { x: 0, z: 0, radius: 30 }, 11, () => - 40 );
 		const e = env( { x: 3, y: - 20, z: 3, speed: 0.2 } );
@@ -76,5 +76,32 @@ test( 'napoléon : vient voir un plongeur immobile', () => {
 
 	assert.ok( curious, 'état « curieux » atteint' );
 	assert.ok( closest < 4, `s'est approché à ${closest.toFixed( 1 )} m` );
+
+} );
+
+test( 'poisson de fond : passe l\'essentiel du temps posé au fond', () => {
+
+	const a = createAnimal( 'bottom', { x: 0, z: 0, radius: 20 }, 9, () => - 12 );
+	const e = env( {} );
+	e.height = () => - 12;
+	let lying = 0, n = 0;
+	for ( let i = 0; i < 15 * 600; i ++ ) {
+
+		stepAnimal( a, 1 / 15, e );
+		n ++;
+		if ( a.state === 'rest' && a.y < - 11.5 ) lying ++; // au repos, à moins de 50 cm du fond
+
+	}
+
+	assert.ok( lying / n > 0.4, `posé au fond ${Math.round( lying / n * 100 )} % du temps` );
+
+} );
+
+test( 'réglages du monde (tune) : remplacent les valeurs de l\'archétype', () => {
+
+	const a = createAnimal( 'napoleon', { x: 0, z: 0, radius: 15 }, 3, () => - 15, { depth: [ 2, 6 ], cruise: 0.1 } );
+	assert.deepEqual( a.K.depth, [ 2, 6 ] );
+	assert.equal( a.K.cruise, 0.1 );
+	assert.equal( a.K.fear, 2.5 );
 
 } );

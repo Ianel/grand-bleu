@@ -1,7 +1,7 @@
 // Exploration longue : le plongeur parcourt tous les lieux nommés du monde, à vitesse de nage
 // soutenue, pendant N minutes ; on relève les saccades (images > 50 ms), la mémoire JS et le
 // nombre de géométries et textures du renderer (stables = pas de fuite).
-// Usage : node tools/explore.mjs [minutes=10] [vitesse m/s=3] [webgpu|webgl]
+// Usage : node tools/explore.mjs [minutes=10] [vitesse m/s=3] [webgpu|webgl] [monde=great-barrier-reef]
 // Chrome sans écran : mesures indicatives (voir CLAUDE.md).
 
 import { chromium } from 'playwright-core';
@@ -10,6 +10,7 @@ import { serve } from './serve.mjs';
 const minutes = Number( process.argv[ 2 ] || 10 );
 const speed = Number( process.argv[ 3 ] || 3 );
 const backend = process.argv[ 4 ] || 'webgpu';
+const worldId = process.argv[ 5 ] || 'great-barrier-reef';
 const port = 8099;
 const server = await serve( port );
 const browser = await chromium.launch( {
@@ -22,12 +23,12 @@ page.on( 'pageerror', ( e ) => errors.push( String( e ) ) );
 page.on( 'console', ( m ) => m.type() === 'error' && errors.push( m.text() ) );
 
 const extra = backend === 'webgl' ? '&backend=webgl' : '';
-await page.goto( `http://127.0.0.1:${port}/?autostart=1&debug=1${extra}` );
+await page.goto( `http://127.0.0.1:${port}/?autostart=1&debug=1&world=${worldId}${extra}` );
 await page.waitForFunction( () => window.__ready === true, null, { timeout: 180000 } );
 
-await page.evaluate( async ( { speed } ) => {
+await page.evaluate( async ( { speed, worldId } ) => {
 
-	const world = ( await import( '/src/worlds/great-barrier-reef.js' ) ).default;
+	const world = ( await import( `/src/worlds/${worldId}.js` ) ).default;
 	const g = window.__game;
 	// Parcours : lieux nommés dans l'ordre du plus proche voisin, depuis le départ.
 	const left = world.pois.slice();
@@ -80,7 +81,7 @@ await page.evaluate( async ( { speed } ) => {
 
 	requestAnimationFrame( frame );
 
-}, { speed } );
+}, { speed, worldId } );
 
 const t0 = Date.now();
 const rows = [];

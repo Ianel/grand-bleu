@@ -3,25 +3,64 @@
 
 import * as THREE from 'three/webgpu';
 import { createAnimal, stepAnimal } from './animalBrain.js';
-import { turtleGeometry, animalFishGeometry, animalMaterial } from './animalModels.js';
+import { turtleGeometry, rayGeometry, animalFishGeometry, animalMaterial } from './animalModels.js';
 
 const FAR = 150;
-const FLAP = { turtle: 1.4, napoleon: 2.2, shark: 2.6 }; // fréquence de nage (rad/s) au repos
+// Fréquence de nage (rad/s) au repos, par modèle ; un monde peut la donner (spec.flap).
+const FLAP = { turtle: 1.4, ray: 1.6, fish: 2.4 };
+// Modèle : celui demandé par le monde, sinon tortue pour l'archétype tortue, sinon poisson.
+const modelOf = ( spec ) => spec.model || ( spec.kind === 'turtle' ? 'turtle' : 'fish' );
 
-export function createAnimals( world, hf, { freeze = false } = {} ) {
+/**
+ * Hauteur du « sol » pour les animaux : relief, ou dessus des formes (épave, arche, surplomb),
+ * décrites par leurs sphères de collision [x, y, z, r] × n. Calculé une fois : grille de 2 m
+ * autour de chaque forme, des sommets de sphères (pas de boucle sur les sphères à chaque appel).
+ */
+function solidHeight( hf, solids ) {
+
+	if ( ! solids || solids.length === 0 ) return hf.height;
+	const CELL = 2, cells = new Map();
+	for ( let i = 0; i < solids.length; i += 4 ) {
+
+		const x = solids[ i ], y = solids[ i + 1 ], z = solids[ i + 2 ], r = solids[ i + 3 ];
+		for ( let gx = Math.floor( ( x - r ) / CELL ); gx <= Math.floor( ( x + r ) / CELL ); gx ++ ) for ( let gz = Math.floor( ( z - r ) / CELL ); gz <= Math.floor( ( z + r ) / CELL ); gz ++ ) {
+
+			const d = Math.hypot( ( gx + 0.5 ) * CELL - x, ( gz + 0.5 ) * CELL - z );
+			if ( d > r + CELL * 0.7 ) continue;
+			const top = y + Math.sqrt( Math.max( 0, r * r - Math.min( d, r ) ** 2 ) ) + 0.3;
+			const k = gx * 100003 + gz;
+			if ( ! cells.has( k ) || cells.get( k ) < top ) cells.set( k, top );
+
+		}
+
+	}
+
+	return ( x, z ) => {
+
+		const top = cells.get( Math.floor( x / CELL ) * 100003 + Math.floor( z / CELL ) );
+		const h = hf.height( x, z );
+		return top !== undefined && top > h ? top : h;
+
+	};
+
+}
+
+export function createAnimals( world, hf, { freeze = false, solids = null } = {} ) {
 
 	const group = new THREE.Group();
 	group.name = 'animals';
 	const geometries = {};
 	const geometryOf = ( spec ) => {
 
-		if ( ! geometries[ spec.kind ] ) geometries[ spec.kind ] = spec.kind === 'turtle' ? turtleGeometry() : animalFishGeometry( spec.colors, spec.shape );
-		return geometries[ spec.kind ];
+		// Une géométrie par espèce (couleurs et proportions propres), partagée par ses individus.
+		const key = spec.species || spec.kind, model = modelOf( spec );
+		if ( ! geometries[ key ] ) geometries[ key ] = model === 'turtle' ? turtleGeometry() : model === 'ray' ? rayGeometry( spec.colors ) : animalFishGeometry( spec.colors, spec.shape );
+		return geometries[ key ];
 
 	};
 
 	const env = {
-		height: hf.height,
+		height: solidHeight( hf, solids ),
 		wallZ: ( x ) => - hf.wallDistance( x, 0 ),
 		bounds: world.bounds.halfSize,
 		player: { x: 0, y: 0, z: 0, speed: 0, lamp: 0, noise: 0 }
@@ -33,13 +72,13 @@ export function createAnimals( world, hf, { freeze = false } = {} ) {
 		const poi = pois.get( spec.poi ) || { x: 0, z: 0 };
 		for ( let i = 0; i < ( spec.count || 1 ); i ++ ) {
 
-			const brain = createAnimal( spec.kind, { x: poi.x, z: poi.z, radius: spec.radius }, world.seed + s * 131 + i * 17, hf.height );
-			const mesh = new THREE.Mesh( geometryOf( spec ), animalMaterial( spec.kind ) );
+			const brain = createAnimal( spec.kind, { x: poi.x, z: poi.z, radius: spec.radius }, world.seed + s * 131 + i * 17, env.height, spec.tune );
+			const mesh = new THREE.Mesh( geometryOf( spec ), animalMaterial( modelOf( spec ) ) );
 			mesh.name = 'animal.' + spec.kind;
 			mesh.scale.setScalar( spec.length * ( 0.9 + 0.2 * brain.rng() ) );
 			mesh.rotation.order = 'YXZ';
 			group.add( mesh );
-			list.push( { brain, mesh, yaw: 0, pitch: 0, acc: 0, kind: spec.kind, species: spec.species, length: spec.length } );
+			list.push( { brain, mesh, yaw: 0, pitch: 0, acc: 0, kind: spec.kind, flap: spec.flap ?? FLAP[ modelOf( spec ) ], species: spec.species, length: spec.length } );
 
 		}
 
@@ -65,7 +104,7 @@ export function createAnimals( world, hf, { freeze = false } = {} ) {
 		a.mesh.position.set( b.x, b.y, b.z );
 		a.mesh.rotation.set( a.pitch, a.yaw, 0 );
 		const u = a.mesh.material.userData;
-		u.phase.value += dt * FLAP[ a.kind ] * ( 0.4 + b.speed * 1.5 );
+		u.phase.value += dt * a.flap * ( 0.4 + b.speed * 1.5 );
 		u.amp.value += ( ( b.state === 'rest' ? 0.15 : 1 ) - u.amp.value ) * Math.min( 1, dt );
 
 	}

@@ -12,7 +12,8 @@ export const PALETTES = {
 	softTree: [ [ 0.85, 0.2, 0.45 ], [ 0.6, 0.18, 0.7 ], [ 0.9, 0.35, 0.15 ], [ 0.95, 0.85, 0.75 ] ],
 	anemone: [ [ 0.85, 0.75, 0.45 ], [ 0.55, 0.75, 0.45 ], [ 0.85, 0.5, 0.6 ] ],
 	clam: [ [ 0.15, 0.4, 0.85 ], [ 0.2, 0.65, 0.55 ], [ 0.45, 0.25, 0.7 ], [ 0.55, 0.6, 0.2 ] ],
-	seagrass: [ [ 0.28, 0.42, 0.14 ], [ 0.36, 0.44, 0.16 ], [ 0.42, 0.4, 0.18 ] ]
+	seagrass: [ [ 0.28, 0.42, 0.14 ], [ 0.36, 0.44, 0.16 ], [ 0.42, 0.4, 0.18 ] ],
+	tube: [ [ 0.42, 0.18, 0.55 ], [ 0.75, 0.6, 0.15 ], [ 0.55, 0.3, 0.12 ] ]
 };
 
 // sway : amplitude de houle ; scale : [min, max] ; collide : [hauteur du centre, rayon] × échelle ;
@@ -28,7 +29,8 @@ export const TYPES = {
 	softTree: { sway: 0.8, scale: [ 0.4, 1.1 ], collide: null, up: 0.3 },
 	anemone: { sway: 4, scale: [ 0.7, 1.5 ], collide: null, up: 0.7 },
 	clam: { sway: 0, scale: [ 0.5, 1.4 ], collide: [ 0.15, 0.3 ], up: 0.8, double: true },
-	seagrass: { sway: 1.6, scale: [ 0.6, 1.3 ], collide: null, up: 1, double: true }
+	seagrass: { sway: 1.6, scale: [ 0.6, 1.3 ], collide: null, up: 1, double: true },
+	tube: { sway: 0, scale: [ 0.6, 1.4 ], collide: [ 0.4, 0.22 ], up: 0.75, double: true }
 };
 
 /** Garde une instance selon la densité de la qualité (sous-échantillonnage déterministe). */
