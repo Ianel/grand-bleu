@@ -1,0 +1,52 @@
+// Mesure de performance (outil de développement). Usage : node tools/bench.mjs [largeur hauteur]
+// Charge le jeu figé (?freeze=1, échelle de rendu fixe à 1) en plusieurs points de vue,
+// pour chaque backend et chaque qualité, et relève ?debug=1 pendant 5 s.
+// Le navigateur sans écran utilise le vrai GPU s'il l'affiche ci-dessous ; il ne remplace
+// pas une mesure dans un navigateur à l'écran (composition, vsync).
+
+import { chromium } from 'playwright-core';
+import { serve } from './serve.mjs';
+
+const W = Number( process.argv[ 2 ] ) || 1920, H = Number( process.argv[ 3 ] ) || 1080;
+const PORT = 8094;
+const VIEWS = [
+	{ name: 'départ', pos: '-8,-5,16', look: '180,-10' },
+	{ name: 'tombant 20 m', pos: '14.5,-19.3,43.6', look: '0,-10' },
+	{ name: 'banc 8 m', pos: '7,-8,25', look: '180,0' }
+];
+
+const server = await serve( PORT );
+const browser = await chromium.launch( {
+	executablePath: '/usr/bin/google-chrome', headless: true,
+	args: [ '--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=vulkan', '--ignore-gpu-blocklist' ]
+} );
+
+const rows = [];
+for ( const backend of [ 'webgpu', 'webgl' ] ) for ( const quality of [ 'low', 'medium', 'high' ] ) {
+
+	for ( const v of VIEWS ) {
+
+		const page = await browser.newPage( { viewport: { width: W, height: H }, deviceScaleFactor: 1 } );
+		await page.goto( `http://127.0.0.1:${PORT}/?autostart=1&freeze=1&debug=1&quality=${quality}&pos=${v.pos}&look=${v.look}` + ( backend === 'webgl' ? '&backend=webgl' : '' ) );
+		await page.waitForFunction( () => window.__ready === true, null, { timeout: 90000 } );
+		await page.waitForTimeout( 3000 );
+		const samples = [];
+		for ( let i = 0; i < 20; i ++ ) {
+
+			await page.waitForTimeout( 250 );
+			samples.push( await page.evaluate( () => window.__debugStats ) );
+
+		}
+
+		const ms = samples.map( ( s ) => s.ms ).sort( ( a, b ) => a - b );
+		const s = samples[ samples.length - 1 ];
+		rows.push( { backend, quality, vue: v.name, 'ms médiane': ms[ Math.floor( ms.length / 2 ) ], 'img/s': Math.round( 1000 / ms[ Math.floor( ms.length / 2 ) ] ), 'draw calls': s.drawCalls, 'k triangles': Math.round( s.triangles / 1000 ) } );
+		await page.close();
+
+	}
+
+}
+
+console.table( rows );
+await browser.close();
+server.close();

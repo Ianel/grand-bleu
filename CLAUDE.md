@@ -32,11 +32,13 @@ Spécification validée : `docs/SPEC.md`. État d'avancement : `docs/PROGRESS.md
 index.html            point d'entrée, importmap
 vendor/three/         r187 : build/three.{core,webgpu,tsl}.js + examples/jsm (sous-ensemble)
 src/main.js           démarrage
-src/core/             engine (renderer remplaçable), loop, quality, input, events, debug, params, rng
+src/core/             engine (renderer remplaçable), loop, quality, input, debug, params, rng
 src/player/           controller (nage), buoyancy (forces), breathing, bubbles
-src/ocean/            waterMedium (absorption), surface, caustics, lightShafts, particles, sky
+src/ui/               menus, style.css
+src/ocean/            absorption (JS pur), waterMedium (TSL), lighting, surface, caustics,
+                      lightShafts, particles, currents (houle)
 src/world/            noise, terrain, coralGeometry, scatter, boat
-src/fauna/            fishGeometry, schools, boids.worker.js
+src/fauna/            boidsCore (JS pur), boids.worker.js, fishGeometry, schools
 src/worlds/           great-barrier-reef.js (config)
 src/audio/            audioEngine, ambience, breathing
 src/xr/               session (bouton VR + repli WebGL), controllers
@@ -50,7 +52,8 @@ docs/                 SPEC.md, PROGRESS.md, ASSETS.md
 ```bash
 python3 -m http.server 8080          # ou : node tools/serve.mjs
 node --test "tests/*.test.js"                  # tests unitaires
-node tools/shots.mjs                 # captures (serveur lancé sur :8080)
+node tools/shots.mjs [webgpu|webgl|all] [filtre]   # captures, lance son propre serveur
+node tools/bench.mjs 1920 1080                      # mesures (après cd tools && npm install)
 ```
 
 URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=x,y,z`,
@@ -76,5 +79,13 @@ URL : `http://localhost:8080/?debug=1`. Paramètres : `debug=1`, `world=`, `pos=
   passer par `engine.renderer`.
 - Temps des shaders : uniform `gameTime` (`src/core/loop.js`), pas le nœud `time` de TSL
   (sinon `?freeze=1` ne fige pas la scène).
-- Navigateur headless = rendu logiciel : ses images/s ne valent rien.
+- r187 : instanciation appliquée **avant** `positionNode` (NodeMaterial.setupPosition). Pour
+  déformer dans le repère de l'objet instancié, surcharger `setupPosition` (voir FishMaterial).
+- r187 : pour une `SpotLight`, `colorNode` est un projecteur `Fn(coord)` multiplié par couleur ×
+  intensité (SpotLightNode.setupDirect) — pas une couleur comme pour les autres lumières.
+- `mx_noise_float` est très cher sur Intel HD 620 (~6 ms par appel plein écran en 1080p) :
+  utiliser `getNoiseTexture()` (`src/world/noiseTexture.js`).
+- Chrome sans écran sur cette machine : vrai GPU (ANGLE/Vulkan), mais composition différente.
+  Les mesures restent indicatives ; vérifier à l'écran avec `?debug=1`.
+- `tools/serve.mjs` : chemins via `fileURLToPath` (le dossier contient un espace).
 - GPU de référence : Intel HD Graphics 620 (Kaby Lake GT2, 24 EU). Très modeste.

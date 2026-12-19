@@ -15,7 +15,8 @@ python3 -m http.server 8080
 
 ou `npx serve -l 8080`, puis ouvrir <http://localhost:8080/>.
 
-Options utiles : `?debug=1` (images/s, draw calls…), `?backend=webgl`, `?quality=low`.
+Options utiles : `?debug=1` (images/s, draw calls…), `?backend=webgl`, `?quality=low|medium|high`,
+`?time=day|dusk|night`, `?pos=x,y,z&look=lacet,tangage`, `?freeze=1`, `?lamp=1`, `?assist=0`.
 
 ## Commandes (PC)
 
@@ -29,10 +30,31 @@ Options utiles : `?debug=1` (images/s, draw calls…), `?backend=webgl`, `?quali
 | Lampe | F |
 | Pause | Échap |
 
-## Tests
+## Tester sur le Meta Quest 3 (USB)
+
+WebXR exige HTTPS ou `localhost`. Le plus simple : rediriger le port du casque vers le PC.
+
+1. Sur le casque, activer le mode développeur (application Meta Horizon sur le téléphone →
+   Appareils → Mode développeur).
+2. Installer `adb` sur le PC (`sudo apt install adb` sous Ubuntu/Debian).
+3. Brancher le Quest en USB, accepter « Autoriser le débogage USB » dans le casque.
+4. Vérifier : `adb devices` doit lister le casque.
+5. Lancer le serveur sur le PC : `python3 -m http.server 8080`.
+6. Rediriger le port : `adb reverse tcp:8080 tcp:8080`.
+7. Dans le navigateur du casque, ouvrir `http://localhost:8080/?debug=1`, puis « Entrer en VR ».
+8. Débogage : sur le PC, Chrome → `chrome://inspect/#devices` → « inspect » sous le Quest.
+
+Pour comparer les backends en VR : `?xr=webgl` force le renderer WebGL pour la session.
+Commandes VR (provisoires) : stick gauche = nager vers le regard ; stick droit = rotation par paliers
+(gauche/droite) et monter/descendre (haut/bas) ; gâchette droite = vite ; bouton A = lampe.
+
+## Tests et outils de développement
 
 ```bash
 node --test "tests/*.test.js"
+cd tools && npm install && cd ..     # une fois (Playwright, outils seulement)
+node tools/shots.mjs                 # captures WebGPU + WebGL dans tools/out/
+node tools/bench.mjs 1920 1080       # mesures par qualité et backend
 ```
 
 ## Licences
