@@ -445,6 +445,11 @@ herbes allégées ensuite (410 k triangles). Après allègement, seule la captur
   vérifie les 129 imports relatifs ; workflow GitHub Pages (`.github/workflows/pages.yml` : tests,
   dist, publication). Le jeu démarre sans erreur ni requête manquante depuis `dist/`, y compris
   servi dans un sous-chemin comme sur GitHub Pages (`/grand-bleu/`).
+- **En ligne** (avec l'accord de l'utilisateur) : dépôt public <https://github.com/Ianel/grand-bleu>,
+  jeu publié sur <https://ianel.github.io/grand-bleu/> par le workflow (tests, dist, Pages). Chargé
+  depuis cette adresse dans le navigateur sans écran : prêt, aucune erreur, aucune requête en échec.
+  Le cahier des charges initial (`prompt-jeu-plongee.md`) n'est plus suivi (il reste dans les
+  anciens commits).
 - **README** : réglages, mise en ligne. Outils : `tools/settings.mjs` (chaque réglage dans le vrai
   jeu), `tools/fps.mjs` (img/s et échelle atteinte en jeu réel).
 
@@ -486,8 +491,6 @@ Mesuré en jeu réel (pas figé), 1080p, navigateur sans écran sur l'Intel HD 6
 
 ### Limites connues (honnêtes)
 
-- **Pas encore en ligne** : le dépôt GitHub n'existe pas ; la publication se fera avec le compte
-  de l'utilisateur.
 - Pas de vignettage de confort en VR (prévu avec la VR complète, phase 6).
 - Le texte d'aide « Commandes » de l'accueil montre les touches par défaut (la liste à jour est
   dans Réglages).
@@ -509,9 +512,9 @@ Mesuré en jeu réel (pas figé), 1080p, navigateur sans écran sur l'Intel HD 6
 - 2026-12-19 : phase 4, Caraïbes terminées et validées.
 - 2026-12-19 : phase 4, Hawaï terminé et validé.
 - 2026-12-19 : phase 4, Nosy Be terminé et validé ; phase 4 validée.
-- 2026-12-19 : phase 5 terminée, en attente de validation (mise en ligne à faire avec le compte de l'utilisateur).
+- 2026-12-19 : phase 5 terminée, en attente de validation ; jeu en ligne sur https://ianel.github.io/grand-bleu/.
 
 ## Prochaine étape
 
-Validation de la phase 5 par l'utilisateur ; création du dépôt GitHub et mise en ligne sur
-GitHub Pages (avec son accord). Ensuite : phase 6, VR complète.
+Validation de la phase 5 par l'utilisateur. Ensuite : phase 6, VR complète (le Quest 3 peut
+ouvrir directement https://ianel.github.io/grand-bleu/, HTTPS suffit pour WebXR).

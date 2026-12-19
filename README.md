@@ -3,6 +3,8 @@
 Simulation de plongée sous-marine contemplative en 3D, dans le navigateur et en VR (Meta Quest 3).
 Projet personnel, non commercial. Three.js r187 (WebGPU, repli WebGL 2), sans étape de build.
 
+**Jouer en ligne : <https://ianel.github.io/grand-bleu/>** (Chrome ou Edge récent conseillé ; casque VR : même adresse).
+
 > Ce jeu n'est pas un outil de formation à la plongée.
 
 ## Lancer le jeu
