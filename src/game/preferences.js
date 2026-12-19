@@ -1,7 +1,7 @@
 // Réglages du joueur appliqués au jeu : lus au démarrage (avant le monde, pour la qualité et la
 // taille du texte), puis appliqués à chaud aux systèmes déjà créés (entrées, son, caméra, confort).
 
-import { defaultSettings, loadSettings, effectiveBindings } from '../core/settings.js';
+import { defaultSettings, loadSettings, saveSettings, effectiveBindings } from '../core/settings.js';
 import { createSettingsPanel } from '../ui/settings.js';
 
 const prefersReduced = () => typeof matchMedia === 'function' && matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
@@ -53,6 +53,15 @@ export function createPreferences( overlay, params ) {
 	return {
 		settings,
 		comfort,
+		/** Change un réglage hors de l'écran Réglages (menu VR) : enregistré et appliqué. */
+		change( key, value ) {
+
+			settings[ key ] = value;
+			saveSettings( localStorage, settings );
+			apply( settings, key );
+			panel.refresh();
+
+		},
 		attach( s ) {
 
 			systems = s;

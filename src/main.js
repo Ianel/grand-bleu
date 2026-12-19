@@ -25,6 +25,7 @@ import { createVRButton } from './xr/session.js';
 import { createXRControllers } from './xr/controllers.js';
 import { createVRRig } from './xr/vrRig.js';
 import { createComfort } from './xr/comfort.js';
+import { createVRMenu } from './xr/vrMenu.js';
 import { createScreens, savedWorld } from './ui/screens.js';
 import { createToast } from './ui/toast.js';
 import { createPreferences } from './game/preferences.js';
@@ -106,12 +107,29 @@ async function main() {
 	const logbook = createLogbook( { overlay: document.getElementById( 'overlay' ), screens, store, sheets: world.species || {}, worldName: world.name } );
 
 	// --- VR ---
-	const xrControllers = createXRControllers( engine, input.intents, prefs.settings );
+	const xrControllers = createXRControllers( engine, input.intents, prefs.settings, () => {
+
+		// Bouton Y : ouvre ou referme la pause (panneau dans l'espace).
+		if ( screens.current === 'pause' && vrMenu.open ) play();
+		else if ( dive.state.active && ! vrMenu.open && ! dive.busy ) { input.enabled = false; screens.show( 'pause' ); }
+
+	} );
 	const vrRig = createVRRig( { engine, body, lighting, computer, settings: prefs.settings } );
 	const comfort = createComfort( camera );
+	// Réglages VR proposés sur le panneau de pause (le reste de l'écran Réglages n'y est pas).
+	const VIGNETTE = [ 0, 0.25, 0.5, 0.75, 1 ];
+	const vrMenu = createVRMenu( { engine, overlay: document.getElementById( 'overlay' ), extras: ( name ) => name !== 'pause' ? [] : [
+		{ kind: 'text', text: 'Confort', small: true },
+		{ kind: 'button', text: prefs.settings.vrTurn === 'snap' ? 'Rotation : par paliers' : 'Rotation : continue',
+			action: () => prefs.change( 'vrTurn', prefs.settings.vrTurn === 'snap' ? 'smooth' : 'snap' ) },
+		{ kind: 'button', text: `Vignettage : ${prefs.settings.vrVignette ? Math.round( prefs.settings.vrVignette * 100 ) + ' %' : 'jamais'}`,
+			action: () => prefs.change( 'vrVignette', VIGNETTE[ ( VIGNETTE.indexOf( prefs.settings.vrVignette ) + 1 ) % VIGNETTE.length ] ) },
+		{ kind: 'button', text: prefs.settings.vrSwim === 'both' ? 'Nage : bras et sticks' : 'Nage : sticks seulement',
+			action: () => prefs.change( 'vrSwim', prefs.settings.vrSwim === 'both' ? 'sticks' : 'both' ) }
+	] } );
 	screens.addVRButton( createVRButton( engine, {
 		forceWebGL: params.xr === 'webgl',
-		onBeforeStart: () => vrRig.start(),
+		onBeforeStart: () => { vrRig.start(); vrMenu.start(); },
 		onStart: () => {
 
 			input.xrActive = true;
@@ -125,6 +143,7 @@ async function main() {
 
 			input.xrActive = false;
 			vrRig.end();
+			vrMenu.end();
 			controller.state.comfortScale = prefs.comfort();
 			if ( dive.state.active ) { input.enabled = false; screens.show( 'pause' ); }
 
@@ -179,7 +198,10 @@ async function main() {
 		if ( input.xrActive ) xrControllers.update( dt );
 		vrRig.update( dt, intents );
 		comfort.update( dt, input.xrActive, prefs.settings.vrVignette, controller.state.speed, dt > 0 ? intents.look.dx / dt : 0 );
-		const free = ( input.enabled || input.xrActive ) && ! dive.busy;
+		vrMenu.update( dt, input.xrActive );
+		// En jeu : clavier/souris actifs, ou VR sans panneau de menu ouvert.
+		const playing = input.xrActive ? ! vrMenu.open : input.enabled;
+		const free = playing && ! dive.busy;
 		if ( free && intents.pressed.lamp ) {
 
 			lighting.toggleLamp();
@@ -202,10 +224,10 @@ async function main() {
 		// Menus et mise à l'eau : le plongeur ne nage pas (le monde continue de vivre).
 		const pdt = free ? dt : 0;
 		breathing.effort = controller.state.effort;
-		if ( input.enabled || input.xrActive ) updateBreathing( breathing, dt );
+		if ( playing ) updateBreathing( breathing, dt );
 		if ( dive.state.entry === 0 ) controller.update( pdt, t, intents, breathing.lung );
 		camera.getWorldPosition( camPos );
-		if ( input.enabled || input.xrActive ) dive.update( dt, intents, camPos );
+		if ( playing ) dive.update( dt, intents, camPos );
 		input.consume();
 
 		surface.update( camPos );
@@ -218,7 +240,7 @@ async function main() {
 		if ( ! input.enabled && map.open ) map.hide();
 		map.update( dt, playerInfo, visited );
 		contact.update( dt, controller.state );
-		observer.update( dt, camera, dive.state.active && ( input.enabled || input.xrActive ) );
+		observer.update( dt, camera, dive.state.active && playing );
 		residents.update( camPos );
 		particles.update( camera );
 		boat.update( t, camPos.y );
@@ -252,7 +274,7 @@ async function main() {
 
 		screens.hide();
 		input.enabled = true;
-		input.lock();
+		if ( ! input.xrActive ) input.lock(); // en VR : pas de pointeur à capturer
 		sound.start();
 
 	}
@@ -319,7 +341,7 @@ async function main() {
 
 	}
 
-	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio: sound.audio, map, controller, hf, THREE, lighting, input, schools, dive, screens, W, observer, store, computer, body, vrRig };
+	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, animals, audio: sound.audio, map, controller, hf, THREE, lighting, input, schools, dive, screens, W, observer, store, computer, body, vrRig, vrMenu };
 	window.__ready = true; // lu par tools/shots.mjs
 
 }

@@ -1,14 +1,17 @@
-// Contrôleurs VR minimaux (phase 1) : écrivent dans les mêmes intentions que le clavier.
+// Manettes VR : écrivent dans les mêmes intentions que le clavier.
 // Stick gauche : nager (direction du regard). Stick droit : X = rotation par paliers,
 // Y = monter / descendre (rotation continue si choisie dans les réglages). Gâchette droite :
-// sprint. Bouton A / X : lampe.
+// sprint. A : lampe ; B : photo ; X : scooter ; Y : pause (onMenu). Poignées : nage par gestes
+// (vrRig.js) ; gâchettes : clic sur les panneaux de menu (vrMenu.js).
 
 const dz = ( v ) => ( Math.abs( v ) < 0.2 ? 0 : v );
 
-export function createXRControllers( engine, intents, settings = { vrTurn: 'snap' } ) {
+export function createXRControllers( engine, intents, settings = { vrTurn: 'snap' }, onMenu = null ) {
 
 	let snapReady = true;
-	let lampReady = true;
+	// Boutons à front montant : [main gauche, main droite] × [bouton 4, bouton 5].
+	const was = [ [ false, false ], [ false, false ] ];
+	let menu = false;
 
 	return {
 		update( dt ) {
@@ -44,11 +47,28 @@ export function createXRControllers( engine, intents, settings = { vrTurn: 'snap
 
 				}
 
-				const a = src.handedness === 'right' ? gp.buttons[ 4 ] : null;
-				if ( a && a.pressed && lampReady ) { intents.pressed.lamp = true; lampReady = false; }
-				if ( a && ! a.pressed ) lampReady = true;
+				const h = src.handedness === 'left' ? 0 : src.handedness === 'right' ? 1 : - 1;
+				if ( h < 0 ) continue;
+				for ( let b = 0; b < 2; b ++ ) {
+
+					const btn = gp.buttons[ 4 + b ];
+					const down = !! btn && btn.pressed;
+					if ( down && ! was[ h ][ b ] ) {
+
+						if ( h === 1 && b === 0 ) intents.pressed.lamp = true;
+						else if ( h === 1 && b === 1 ) intents.pressed.photo = true;
+						else if ( h === 0 && b === 0 ) intents.pressed.scooter = true;
+						else menu = true;
+
+					}
+
+					was[ h ][ b ] = down;
+
+				}
 
 			}
+
+			if ( menu ) { menu = false; if ( onMenu ) onMenu(); }
 
 		}
 	};
