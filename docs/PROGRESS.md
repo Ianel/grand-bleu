@@ -82,7 +82,7 @@ remplacés par une texture de bruit (`src/world/noiseTexture.js`).
   elle choisit « Moyenne », en 1080p probablement « Basse ».
 - VR : jamais testée (pas de casque ici). Bascule WebGPU → WebGL écrite d'après le code de r187, non éprouvée.
 
-## Phase 2 — Grande Barrière complète : terminée, en attente de validation
+## Phase 2 — Grande Barrière complète : validée par l'utilisateur le 2026-12-19
 
 ### Ce qui a été fait
 
@@ -173,9 +173,11 @@ qu'en qualité Basse.
 - Phase 1 : moteur, eau, récif procédural, banc, plongeur, son, VR minimale, outils de capture et de mesure.
 - Retouches phase 1 : flore et faune enrichies, commandes fiabilisées, `tools/controls.mjs`.
 - 2026-12-19 : phase 1 validée (stéréo Quest 3 et mesures à l'écran restent à confirmer par l'utilisateur).
-- 2026-12-19 : phase 2 (zones, relief, lieux, animaux, son spatialisé, manifeste d'assets), en attente de validation.
+- 2026-12-19 : phase 2 (zones, relief, lieux, animaux, son spatialisé, manifeste d'assets, carte) validée.
+  Restent à confirmer par l'utilisateur : son à l'oreille, Quest 3, manette, modèles externes à télécharger.
 
 ## Prochaine étape
 
-Validation de la phase 2 par l'utilisateur. Ensuite, phase 3 : équipement, ordinateur, air, modes,
-scooter, photo, carnet, sauvegarde, menus.
+Phase 3 (à lancer sur demande) : équipement, combinaison ou non, corps visible, ordinateur au
+poignet (y afficher la carte en VR), air, modes Détente et Réaliste, scooter, photo, carnet,
+sauvegarde, menus.
