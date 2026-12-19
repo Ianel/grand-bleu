@@ -79,14 +79,18 @@ export function createHeightfield( terrainConfig, seed ) {
 
 	}
 
+	// Pinacles définis par leur hauteur au-dessus du fond local (rise) : sommet calculé ici.
+	const peaks = pinnacles.map( ( p ) => ( p.rise !== undefined
+		? { ...p, top: sampleProfile( profile, wallDistance( p.x, p.z ) ) + p.rise } : p ) );
+
 	function height( x, z ) {
 
 		const t = wallDistance( x, z );
 		let y = sampleProfile( profile, t );
 
-		for ( let i = 0; i < pinnacles.length; i ++ ) {
+		for ( let i = 0; i < peaks.length; i ++ ) {
 
-			const p = pinnacles[ i ];
+			const p = peaks[ i ];
 			const dx = x - p.x;
 			const dz = z - p.z;
 			const d = Math.sqrt( dx * dx + dz * dz ) / p.radius;

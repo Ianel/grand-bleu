@@ -16,6 +16,7 @@ import { createLightShafts } from './ocean/lightShafts.js';
 import { applyWorldSurge } from './ocean/currents.js';
 import { createHeightfield } from './world/heightfield.js';
 import { createZones } from './world/zones.js';
+import { createFeatures } from './world/features.js';
 import { createResidents } from './fauna/residents.js';
 import { floraWarmupMeshes } from './world/flora.js';
 import { createBoat } from './world/boat.js';
@@ -73,6 +74,9 @@ async function main() {
 		onBuilt: ( z ) => residents.attach( z ),
 		onDispose: ( z ) => residents.detach( z )
 	} );
+	const features = createFeatures( world.features || [], hf, world.seed );
+	scene.add( features.group );
+	zones.extraColliders = features.colliders;
 	menus.status( 'Génération du récif…' );
 	await zones.preload( p0[ 0 ], p0[ 2 ], world.water.visibility * 1.6 );
 
@@ -193,6 +197,25 @@ async function main() {
 
 	}
 
+	// Lieux nommés : annoncés discrètement à la première visite.
+	const visited = new Set();
+	let poiTimer = 0;
+	function announce( dt ) {
+
+		poiTimer += dt;
+		if ( poiTimer < 0.5 || ! input.enabled ) return;
+		poiTimer = 0;
+		const pois = world.pois || [];
+		for ( let i = 0; i < pois.length; i ++ ) {
+
+			const p = pois[ i ];
+			if ( visited.has( p.id ) ) continue;
+			if ( Math.hypot( p.x - camPos.x, p.z - camPos.z ) < 18 ) { visited.add( p.id ); toast( p.name, 3000 ); }
+
+		}
+
+	}
+
 	const playerInfo = { x: 0, y: 0, z: 0, fx: 0, fz: - 1, speed: 0, lamp: 0 };
 	const camDir = new THREE.Vector3();
 	let audioTimer = 0;
@@ -220,6 +243,8 @@ async function main() {
 		surface.update( camPos );
 		lighting.update();
 		zones.update( camPos, dt );
+		features.update( camPos, world.water.visibility * 1.6 );
+		announce( dt );
 		residents.update( camPos );
 		particles.update( camera );
 		boat.update( t, camPos.y );
@@ -285,7 +310,7 @@ async function main() {
 	menus.status( `Prêt — ${engine.backendName}, qualité ${ { low: 'basse', medium: 'moyenne', high: 'haute' }[ qualityKey ]}` );
 	menus.ready();
 	if ( params.autostart ) { menus.hide(); input.enabled = true; }
-	if ( params.debug ) window.__game = { engine, scene, zones, residents, controller, hf, THREE, lighting, input, schools };
+	if ( params.debug ) window.__game = { engine, scene, zones, residents, features, controller, hf, THREE, lighting, input, schools };
 	window.__ready = true; // lu par tools/shots.mjs
 
 }

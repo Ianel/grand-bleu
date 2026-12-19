@@ -59,10 +59,10 @@ export function placeZone( hf, cfg, seed, ix, iz, x0, z0, size ) {
 		const zone = createSimplex2( seed + 100 + ti );
 		const mats = [], cols = [], anc = [];
 
-		function emit( x, y, z, onWall ) {
+		function emit( x, y, z, onWall, scaleMul = 1 ) {
 
 			if ( x < x0 || x >= x0 + size || z < z0 || z >= z0 + size ) return;
-			const s = T.scale[ 0 ] + ( T.scale[ 1 ] - T.scale[ 0 ] ) * rng() * rng();
+			const s = ( T.scale[ 0 ] + ( T.scale[ 1 ] - T.scale[ 0 ] ) * rng() * rng() ) * scaleMul;
 			// Sur la paroi, les colonies poussent vers le large ; ailleurs, plutôt vers la lumière.
 			const k = onWall ? 0.35 : 1 - T.up;
 			let ux = nrm[ 0 ] * ( 1 - k ), uy = nrm[ 1 ] * ( 1 - k ) + k, uz = nrm[ 2 ] * ( 1 - k );
@@ -85,7 +85,7 @@ export function placeZone( hf, cfg, seed, ix, iz, x0, z0, size ) {
 
 		}
 
-		function colony( px, pz, inGarden ) {
+		function colony( px, pz, inGarden, allowSand = false, scaleMul = 1 ) {
 
 			// Zones de dominance : l'espèce est absente là où le bruit de zone est bas (sauf au jardin).
 			if ( ! inGarden && fbm2( zone, px * 0.02, pz * 0.02, 2 ) < ( spec.clump - 0.5 ) * 0.8 ) return;
@@ -102,8 +102,8 @@ export function placeZone( hf, cfg, seed, ix, iz, x0, z0, size ) {
 				const slope = 1 - nrm[ 1 ];
 				if ( slope > ( spec.maxSlope ?? 1 ) || slope < ( spec.minSlope ?? 0 ) ) continue;
 				const sand = hf.sandiness( x, z );
-				if ( spec.onSand ? sand < 0.35 + rng() * 0.2 : spec.type !== 'rock' && sand > 0.7 + rng() * 0.25 ) continue;
-				emit( x, y, z, false );
+				if ( ! allowSand && ( spec.onSand ? sand < 0.35 + rng() * 0.2 : spec.type !== 'rock' && sand > 0.7 + rng() * 0.25 ) ) continue;
+				emit( x, y, z, false, scaleMul );
 
 			}
 
@@ -125,7 +125,7 @@ export function placeZone( hf, cfg, seed, ix, iz, x0, z0, size ) {
 
 				const r = g.radius * Math.sqrt( grng() ), a = grng() * Math.PI * 2;
 				const px = g.x + Math.cos( a ) * r, pz = g.z + Math.sin( a ) * r;
-				if ( px >= x0 - 3 && px < x0 + size + 3 && pz >= z0 - 3 && pz < z0 + size + 3 ) colony( px, pz, true );
+				if ( px >= x0 - 3 && px < x0 + size + 3 && pz >= z0 - 3 && pz < z0 + size + 3 ) colony( px, pz, true, g.allowSand && g.allowSand.includes( spec.type ), g.scale?.[ spec.type ] ?? 1 );
 
 			}
 

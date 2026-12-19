@@ -4,6 +4,98 @@
 // naturelle), lagon sableux à pâtés coralliens, platier et jardins, pente externe, tombant
 // (haut vers 13 m, pied au-delà de 40 m), puis le grand bleu jusqu'à 65 m.
 
+// Points d'intérêt, placés à la main tous les 80 à 120 m environ. Chacun peut ajouter un pinacle
+// au relief (rise : hauteur au-dessus du fond), un jardin plus dense (boost par type de flore ;
+// allowSand : types autorisés sur le sable), des formes (arche, surplomb sur la paroi).
+// Bord du tombant mesuré : z ≈ 233 à 258 selon x (voir docs/PROGRESS.md).
+const POIS = [
+	// Le long du tombant (d'ouest en est).
+	{ id: 'grande-arche', name: 'La grande arche', x: - 340, z: 228,
+		features: [ { type: 'arch', x: - 340, z: 228, span: 12, rise: 0.9, thickness: 1.8, yaw: 20 } ],
+		garden: { radius: 14, boost: { softTree: 4, fan: 3, default: 1 } } },
+	{ id: 'napoleon', name: 'Le territoire du napoléon', x: - 230, z: 222,
+		garden: { radius: 16, boost: { massive: 3, table: 3, default: 1 } } },
+	{ id: 'surplomb-requins', name: 'Le surplomb aux requins', x: - 120, z: 236,
+		features: [ { type: 'overhang', x: - 120, onWall: true, depth: 22, width: 12, depthOut: 5 },
+			{ type: 'overhang', x: - 108, onWall: true, depth: 31, width: 8, depthOut: 3.5 } ] },
+	{ id: 'mouillage', name: 'Le mouillage', x: - 8, z: 232,
+		garden: { radius: 16, boost: { default: 2.5, branching: 0.8 } } },
+	{ id: 'arche', name: 'L\'arche du bord', x: 100, z: 244,
+		features: [ { type: 'arch', x: 100, z: 244, span: 9, rise: 1.1, thickness: 1.4, yaw: - 15 } ],
+		garden: { radius: 12, boost: { fan: 2, softTree: 2, default: 0.5 } } },
+	{ id: 'corniche-barbiers', name: 'La corniche aux barbiers', x: 210, z: 250,
+		features: [ { type: 'overhang', x: 210, onWall: true, depth: 17, width: 10, depthOut: 4 } ],
+		garden: { radius: 12, boost: { softTree: 6, default: 1 } } },
+	{ id: 'surplomb-gorgones', name: 'Le surplomb des gorgones', x: 320, z: 250,
+		features: [ { type: 'overhang', x: 320, onWall: true, depth: 26, width: 14, depthOut: 5 } ],
+		garden: { radius: 12, boost: { fan: 5, default: 1 } } },
+	{ id: 'eperon-est', name: 'L\'éperon de l\'est', x: 420, z: 230,
+		pinnacle: { radius: 7, rise: 4 }, garden: { radius: 12, boost: { default: 2 } } },
+	// Au large : pinacles profonds.
+	{ id: 'pinacle-large', name: 'Le pinacle du large', x: - 300, z: 330, pinnacle: { radius: 12, top: - 14 },
+		garden: { radius: 14, boost: { fan: 4, softTree: 3, sponge: 2, default: 1 } } },
+	{ id: 'pinacle-profond', name: 'Le pinacle profond', x: 200, z: 360, pinnacle: { radius: 10, top: - 18 },
+		garden: { radius: 12, boost: { fan: 4, softTree: 3, default: 1 } } },
+	// Pente externe et jardins.
+	{ id: 'patate', name: 'La patate', x: 38, z: 222, pinnacle: { radius: 7, top: - 5 } },
+	{ id: 'tables', name: 'Le jardin de tables', x: - 60, z: 150, garden: { radius: 18, boost: { table: 8, default: 1 } } },
+	{ id: 'porites', name: 'Les porites géants', x: 150, z: 140, garden: { radius: 14, boost: { massive: 6, default: 0.5 }, scale: { massive: 2.2 } } },
+	{ id: 'anemones', name: 'La cité des anémones', x: - 200, z: 120, garden: { radius: 12, boost: { anemone: 40, default: 1 } } },
+	{ id: 'nettoyage', name: 'La station de nettoyage', x: 280, z: 100, pinnacle: { radius: 5, rise: 2.5 },
+		garden: { radius: 10, boost: { massive: 2, sponge: 2, default: 1 } } },
+	{ id: 'ouest', name: 'Les jardins de l\'ouest', x: - 400, z: 150, garden: { radius: 16, boost: { leather: 4, default: 1.5 } } },
+	// Platier.
+	{ id: 'patate-ouest', name: 'La patate de l\'ouest', x: - 260, z: 40, pinnacle: { radius: 9, top: - 3 } },
+	{ id: 'petit-pinacle', name: 'Le petit pinacle', x: 80, z: 90, pinnacle: { radius: 6, top: - 4 } },
+	{ id: 'cornes-de-cerf', name: 'Le champ de cornes de cerf', x: - 80, z: - 20, garden: { radius: 20, boost: { branching: 4, default: 0.5 } } },
+	{ id: 'coraux-mous', name: 'Le jardin de coraux mous', x: 180, z: - 100, garden: { radius: 16, boost: { leather: 8, default: 1 } } },
+	{ id: 'patate-est', name: 'La patate de l\'est', x: 300, z: - 40, pinnacle: { radius: 8, top: - 3.5 } },
+	{ id: 'anemones-ouest', name: 'Les anémones de l\'ouest', x: - 350, z: - 80, garden: { radius: 10, boost: { anemone: 30, default: 1 } } },
+	{ id: 'massifs', name: 'Les massifs', x: 420, z: 40, garden: { radius: 14, boost: { massive: 4, default: 1 } } },
+	// Lagon.
+	{ id: 'benitiers', name: 'Le champ de bénitiers', x: - 60, z: - 300,
+		garden: { radius: 22, boost: { clam: 80, default: 0 }, allowSand: [ 'clam' ] } },
+	{ id: 'herbier', name: 'L\'herbier aux tortues', x: 120, z: - 360, garden: { radius: 24, boost: { seagrass: 6, default: 0 } } },
+	{ id: 'pate-lagon', name: 'Le pâté du lagon', x: - 180, z: - 330, pinnacle: { radius: 10, top: - 2.2 },
+		garden: { radius: 12, boost: { default: 1.5 } } },
+	{ id: 'pate-sud', name: 'Le pâté du sud', x: 240, z: - 380, pinnacle: { radius: 12, top: - 1.8 } },
+	{ id: 'pate-nord', name: 'Le pâté du nord', x: 60, z: - 280, pinnacle: { radius: 7, top: - 2.8 } },
+	{ id: 'pate-ouest', name: 'Le pâté de l\'ouest', x: - 350, z: - 220, pinnacle: { radius: 8, top: - 3 } },
+	{ id: 'pate-est', name: 'Le pâté de l\'est', x: 150, z: - 180, pinnacle: { radius: 6, top: - 2.5 } },
+	{ id: 'pate-sud-ouest', name: 'Le pâté du sud-ouest', x: - 400, z: - 400, pinnacle: { radius: 9, top: - 2.5 }, garden: { radius: 12, boost: { default: 1.5 } } },
+	{ id: 'lagon-est', name: 'Les pâtés de l\'est', x: 400, z: - 250, pinnacle: { radius: 7, top: - 3 }, garden: { radius: 12, boost: { default: 1.5 } } },
+	{ id: 'crete', name: 'La crête', x: 0, z: - 470 }
+];
+
+// Petits lieux sans nom, complétant la grille de 100 m là où aucun lieu nommé n'est à moins
+// de 55 m : pâtés coralliens dans le lagon, pinacles ou bosquets sur le platier, jardins sur la
+// pente. Tirage déterministe (même monde à chaque partie).
+function minorPois( named ) {
+
+	const out = [];
+	let h = 1770;
+	const rnd = () => ( ( h = Math.imul( h ^ ( h >>> 15 ), 2246822519 ) + 0x9e3779b9 | 0 ) >>> 0 ) / 4294967296;
+	const kinds = [ 'branching', 'table', 'massive', 'leather', 'sponge' ];
+	for ( let z = - 430; z <= 230; z += 100 ) for ( let x = - 440; x <= 440; x += 100 ) {
+
+		const px = x + ( rnd() - 0.5 ) * 50, pz = Math.min( z + ( rnd() - 0.5 ) * 50, 215 );
+		if ( named.some( ( p ) => Math.hypot( p.x - px, p.z - pz ) < 55 ) ) continue;
+		const kind = kinds[ Math.floor( rnd() * kinds.length ) ];
+		if ( pz < - 170 ) out.push( { id: `pate-${x}-${z}`, x: px, z: pz, pinnacle: { radius: 4 + rnd() * 4, rise: 3 + rnd() * 2.5 }, garden: { radius: 8, boost: { default: 1.5 } } } );
+		else if ( pz < 120 && rnd() < 0.5 ) out.push( { id: `pinacle-${x}-${z}`, x: px, z: pz, pinnacle: { radius: 3 + rnd() * 3, rise: 1.5 + rnd() * 2 }, garden: { radius: 8, boost: { [ kind ]: 4, default: 1 } } } );
+		else out.push( { id: `jardin-${x}-${z}`, x: px, z: pz, garden: { radius: 10 + rnd() * 6, boost: { [ kind ]: 5, default: 1 } } } );
+
+	}
+
+	return out;
+
+}
+
+POIS.push( ...minorPois( POIS ) );
+
+const pinnacleOf = ( p ) => ( { x: p.x, z: p.z, ...p.pinnacle } );
+const gardenOf = ( p ) => ( { x: p.x, z: p.z, ...p.garden } );
+
 export default {
 
 	id: 'great-barrier-reef',
@@ -49,35 +141,15 @@ export default {
 		// Bandes de sable le long du profil (le lagon).
 		sandBands: [ [ - 700, - 425 ] ],
 		wall: { z: 250, amplitude: 14, frequency: 0.009, noise: 10, spurs: 2.2, spurScale: 0.11 },
-		// Pinacles (« bommies ») : x, z, rayon, sommet.
-		pinnacles: [
-			// Lagon : pâtés coralliens presque à fleur d'eau.
-			{ x: - 180, z: - 330, radius: 10, top: - 2.2 },
-			{ x: 60, z: - 280, radius: 7, top: - 2.8 },
-			{ x: 240, z: - 380, radius: 12, top: - 1.8 },
-			{ x: - 350, z: - 220, radius: 8, top: - 3 },
-			{ x: 150, z: - 180, radius: 6, top: - 2.5 },
-			// Platier et jardins.
-			{ x: - 260, z: 40, radius: 9, top: - 3 },
-			{ x: 300, z: - 40, radius: 8, top: - 3.5 },
-			{ x: 80, z: 90, radius: 6, top: - 4 },
-			// Pente externe.
-			{ x: 38, z: 222, radius: 7, top: - 5 },
-			{ x: - 180, z: 200, radius: 6, top: - 6 },
-			{ x: 320, z: 190, radius: 9, top: - 5 },
-			// Au large du tombant : pinacles profonds.
-			{ x: - 300, z: 330, radius: 12, top: - 14 },
-			{ x: 200, z: 360, radius: 10, top: - 18 }
-		],
+		// Pinacles (« bommies ») : ceux des points d'intérêt (x, z, rayon, sommet ou hauteur rise).
+		pinnacles: POIS.filter( ( p ) => p.pinnacle ).map( pinnacleOf ),
 		detail: { amplitude: 0.9, scale: 0.09, sandAmplitude: 0.25, fine: 0.35, fineScale: 0.45 }
 	},
 
 	// Placement des coraux : espèces dominantes par zone de profondeur et de pente.
 	scatter: {
-		// Jardins : disques plus denses (boost : colonies en plus, par type ou « default »).
-		gardens: [
-			{ x: - 8, z: 240, radius: 16, boost: { default: 2.5, branching: 0.8 } }
-		],
+		// Jardins : disques plus denses autour des points d'intérêt.
+		gardens: POIS.filter( ( p ) => p.garden ).map( gardenOf ),
 		types: [
 			{ type: 'branching', depth: [ 2, 18 ], maxSlope: 0.6, density: 0.32, clump: 0.55, palette: 'acropora' },
 			{ type: 'table', depth: [ 3, 16 ], maxSlope: 0.4, density: 0.06, clump: 0.5, palette: 'table' },
@@ -153,6 +225,11 @@ export default {
 			shape: { height: 0.17, width: 0.15, tail: 1.6, dorsal: 2.2 },
 			colors: { back: [ 0.36, 0.39, 0.42 ], body: [ 0.5, 0.53, 0.56 ], belly: [ 0.9, 0.9, 0.88 ] } }
 	],
+
+	// Lieux nommés (annoncés en passant) ; les petits lieux sans nom ne sont pas listés.
+	pois: POIS.filter( ( p ) => p.name ).map( ( { id, name, x, z } ) => ( { id, name, x, z } ) ),
+	// Arches et surplombs (src/world/features.js).
+	features: POIS.flatMap( ( p ) => p.features || [] ),
 
 	boat: { x: - 14, z: 194, heading: 30 },
 	coast: { direction: 210, distance: 900 }

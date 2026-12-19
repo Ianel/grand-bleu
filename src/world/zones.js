@@ -12,7 +12,7 @@ const LODS = [ 64, 32 ];            // cases par côté : pas de 1 m, puis 2 m
 const MAX_IN_FLIGHT = 2;
 let budgetMs = 3;                   // temps de construction par image (ms)
 
-export function createZones( { scene, world, density = 1, visibility = 22, workerUrl, onBuilt = null, onDispose = null } ) {
+export function createZones( { scene, world, density = 1, visibility = 22, workerUrl, onBuilt = null, onDispose = null, extraColliders = null } ) {
 
 	const size = world.zoneSize;
 	const n = Math.round( world.size / size );
@@ -197,6 +197,7 @@ export function createZones( { scene, world, density = 1, visibility = 22, worke
 
 	const api = {
 		stats,
+		extraColliders,
 		update( camPos, dt ) {
 
 			const x = camPos.x, zz = camPos.z;
@@ -304,6 +305,7 @@ export function createZones( { scene, world, density = 1, visibility = 22, worke
 		near( x, zz ) {
 
 			near.length = 0;
+			if ( api.extraColliders && api.extraColliders.length ) near.push( api.extraColliders );
 			const ci = Math.floor( ( x - origin ) / size ), cj = Math.floor( ( zz - origin ) / size );
 			for ( let j = cj - 1; j <= cj + 1; j ++ ) for ( let i = ci - 1; i <= ci + 1; i ++ ) {
 
