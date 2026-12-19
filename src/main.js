@@ -20,6 +20,7 @@ import { createFeatures } from './world/features.js';
 import { createResidents } from './fauna/residents.js';
 import { createAnimals } from './fauna/animals.js';
 import { floraWarmupMeshes } from './world/flora.js';
+import { loadAssets } from './world/assets.js';
 import { createBoat } from './world/boat.js';
 import { createSchools } from './fauna/schools.js';
 import { createController } from './player/controller.js';
@@ -69,6 +70,9 @@ async function main() {
 	const p0 = params.pos || [ sp.x, sp.y, sp.z ];
 	const look = params.look || [ sp.yaw, sp.pitch ];
 	const residents = createResidents( world.residents || [] );
+	// Modèles externes du manifeste (s'il y en a) avant la construction des premières zones.
+	const replaced = await loadAssets();
+	if ( replaced.length ) console.info( 'Modèles chargés :', replaced.join( ', ' ) );
 	const zones = createZones( {
 		scene, world, visibility: world.water.visibility,
 		density: QUALITY[ params.quality || 'medium' ].coralDensity,

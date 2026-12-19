@@ -1,3 +1,4 @@
 {
-  "species": {}
+  "_doc": "Voir docs/ASSETS.md. flora : type de flore → { file, height, color? }.",
+  "flora": {}
 }
